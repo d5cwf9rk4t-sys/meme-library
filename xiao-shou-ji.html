@@ -837,6 +837,7 @@
                   <label for="P-provider">接口</label>
                   <select id="P-provider">
                     <option value="gemini">Google Gemini（官方直连）</option>
+                    <option value="deepseek">DeepSeek（预设 · 国内直连）</option>
                     <option value="openai">OpenAI 兼容接口（自定义地址）</option>
                   </select>
                 </div>
@@ -847,7 +848,7 @@
                 <div class="Estrella-set-field">
                   <label for="P-apikey">API Key</label>
                   <input type="password" id="P-apikey" placeholder="粘贴你的 API Key" autocomplete="off" spellcheck="false" />
-                  <div class="hint">聊天时手机直连谷歌，需要挂梯子。</div>
+                  <div class="hint" id="P-apikey-hint">聊天时手机直连谷歌，需要挂梯子。</div>
                 </div>
                 <div class="Estrella-set-field">
                   <label for="P-model-preset">模型</label>
@@ -2309,7 +2310,47 @@ report(fetchFail(e), 'err');
 }
 }
 /* ================= 手机内「设置」页 ================= */
-var KNOWN_MODELS = ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-2.5-flash'];
+/* 接口预设：每个接口带自己的模型列表；选 DeepSeek 时地址自动填好，只填 Key 就能用。
+   DeepSeek 走 OpenAI 兼容那条路（baseUrl + /chat/completions），provider 记为 deepseek 只是为了认预设。 */
+var DS_BASE_URL = 'https://api.deepseek.com';
+var MODEL_PRESETS = {
+gemini: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-2.5-flash'],
+deepseek: ['deepseek-chat', 'deepseek-reasoner'],
+openai: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-2.5-flash', 'deepseek-chat', 'deepseek-reasoner']
+};
+function refreshModelPresets(provider, currentModel, keepCustom) {
+var list = MODEL_PRESETS[provider] || MODEL_PRESETS.gemini;
+var sel = $('P-model-preset');
+sel.innerHTML = '';
+list.forEach(function (m) {
+var o = document.createElement('option');
+o.value = m;
+o.textContent = m;
+sel.appendChild(o);
+});
+var co = document.createElement('option');
+co.value = 'custom';
+co.textContent = '自定义模型名…';
+sel.appendChild(co);
+if (list.indexOf(currentModel) >= 0) {
+sel.value = currentModel;
+$('PF-model-custom').hidden = true;
+} else if (keepCustom && currentModel) {
+sel.value = 'custom';
+$('P-model').value = currentModel;
+$('PF-model-custom').hidden = false;
+} else {
+sel.value = list[0];
+$('PF-model-custom').hidden = true;
+}
+}
+function updateApiKeyHint(provider) {
+var h = $('P-apikey-hint');
+if (!h) return;
+if (provider === 'deepseek') h.textContent = '聊天时手机直连 DeepSeek 的国内接口，不用挂梯子。';
+else if (provider === 'openai') h.textContent = '聊天时手机直连你填的接口地址。';
+else h.textContent = '聊天时手机直连谷歌，需要挂梯子。';
+}
 function setPhoneStatus(msg, kind) {
 var el = $('P-set-status');
 el.textContent = msg || '';
@@ -2319,15 +2360,9 @@ function syncSettingsForm() {
 $('P-provider').value = conn.provider;
 $('P-baseurl').value = conn.baseUrl;
 $('P-apikey').value = conn.apiKey;
-$('PF-baseurl').hidden = conn.provider!== 'openai';
-if (KNOWN_MODELS.indexOf(conn.model) >= 0) {
-$('P-model-preset').value = conn.model;
-$('PF-model-custom').hidden = true;
-} else {
-$('P-model-preset').value = 'custom';
-$('P-model').value = conn.model;
-$('PF-model-custom').hidden = false;
-}
+$('PF-baseurl').hidden = conn.provider === 'gemini';
+refreshModelPresets(conn.provider, conn.model, true);
+updateApiKeyHint(conn.provider);
 $('P-thinking').value = ['LOW', 'MEDIUM', 'HIGH'].indexOf(conn.thinking) >= 0 ? conn.thinking : 'LOW';
 syncMemoryToggle();
 syncSearchToggle();
@@ -2342,14 +2377,19 @@ var presetVal = $('P-model-preset').value;
 conn.provider = $('P-provider').value;
 conn.baseUrl = $('P-baseurl').value.trim().replace(/\/+$/, '');
 conn.apiKey = $('P-apikey').value.trim();
-conn.model = (presetVal === 'custom'? $('P-model').value.trim(): presetVal) || 'gemini-4-argon';
+conn.model = (presetVal === 'custom'? $('P-model').value.trim(): presetVal) || (conn.provider === 'deepseek'? 'deepseek-chat': 'gemini-4-argon');
 conn.thinking = $('P-thinking').value;
 pers.charName = $('P-charname').value.trim();
 pers.userName = $('P-username').value.trim();
 persistPers();
 }
 $('P-provider').addEventListener('change', function () {
-$('PF-baseurl').hidden = $('P-provider').value!== 'openai';
+var p = $('P-provider').value;
+$('PF-baseurl').hidden = p === 'gemini';
+if (p === 'deepseek') $('P-baseurl').value = DS_BASE_URL;
+var cur = $('P-model-preset').value === 'custom'? $('P-model').value.trim(): $('P-model-preset').value;
+refreshModelPresets(p, cur, false);
+updateApiKeyHint(p);
 });
 function syncMemoryToggle() {
 var t = $('P-memory-toggle');
