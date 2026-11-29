@@ -687,6 +687,10 @@
 .xsj-price-head{display:flex;gap:6px;font-size:11px;opacity:.65;margin-top:4px;}
 .xsj-price-head span:first-child{flex:0 0 118px;}
 .xsj-price-head span{flex:1;}
+
+.xsj-wx-bar{display:flex;gap:6px;margin:8px 0 4px;}
+.xsj-wx-bar input{flex:1;min-width:0;}
+.xsj-wx-result{display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font-size:14px;}
 </style>
   </head>
   <body>
@@ -936,7 +940,12 @@
 
               <!-- 天气：西安实时天气（open-meteo，打开时现取） -->
               <div class="Estrella-page-view" id="E-page-weather">
-                <div class="Estrella-dim-text">西安 · 实时天气</div>
+                <div class="Estrella-dim-text"><span id="E-weather-city-label">西安</span> · 实时天气</div>
+                <div class="xsj-wx-bar">
+                  <input type="text" id="E-weather-city-input" placeholder="想看别的城市？输入城市名，如：成都" />
+                  <button type="button" id="E-weather-city-go">搜索</button>
+                </div>
+                <div id="E-weather-city-results"></div>
                 <div id="E-weather-body"><div class="Estrella-empty">正在获取天气…</div></div>
               </div>
 
@@ -3692,7 +3701,7 @@ async function loadWeather() {
   var body = $('E-weather-body');
   if (!body) return;
   try {
-    var res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=34.26&longitude=108.94&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=6');
+    var res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + weatherCity.lat + '&longitude=' + weatherCity.lon + '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=' + encodeURIComponent(weatherCity.tz || 'Asia/Shanghai') + '&forecast_days=6');
     if (!res.ok) throw new Error('weather http ' + res.status);
     var j = await res.json();
     var cur = j.current, daily = j.daily;
@@ -3713,12 +3722,58 @@ async function loadWeather() {
         '<div class="Estrella-row-sub">' + (WMO_TEXT[daily.weather_code[di]] || '—') + '</div></div>' +
         '<div class="Estrella-row-right">' + Math.round(daily.temperature_2m_min[di]) + '° ~ ' + Math.round(daily.temperature_2m_max[di]) + '°</div></div></li>';
     }
-    html += '</ul><div class="Estrella-usage-note">数据来自 open-meteo，打开天气页时现取；坐标是足迹里常出现的那一带（西安）。</div>';
+    html += '</ul><div class="Estrella-usage-note">数据来自 open-meteo，打开天气页时现取；城市可在上方搜索切换。</div>';
     body.innerHTML = html;
   } catch (e) {
     body.innerHTML = '<div class="Estrella-empty">暂时连不上天气服务，检查一下网络，关掉这页再打开试试</div>';
   }
 }
+
+/* ===== 天气城市切换（公开版加装）：默认西安，可搜索切换，存浏览器本地 xiaoshouji-weather-city-v1 ===== */
+var weatherCity = { name: '西安', lat: 34.26, lon: 108.94, tz: 'Asia/Shanghai' };
+try { var wcSaved = JSON.parse(localStorage.getItem('xiaoshouji-weather-city-v1') || 'null'); if (wcSaved && wcSaved.name && typeof wcSaved.lat === 'number' && typeof wcSaved.lon === 'number') weatherCity = wcSaved; } catch (e) {}
+function persistWeatherCity() { try { localStorage.setItem('xiaoshouji-weather-city-v1', JSON.stringify(weatherCity)); } catch (e) {} }
+function applyWeatherCityLabel() { var lb = $('E-weather-city-label'); if (lb) lb.textContent = weatherCity.name; }
+applyWeatherCityLabel();
+async function searchWeatherCity() {
+  var input = $('E-weather-city-input');
+  var box = $('E-weather-city-results');
+  if (!input || !box) return;
+  var q = input.value.trim();
+  if (!q) { box.innerHTML = '<div class="Estrella-empty">先输入城市名，再点搜索</div>'; return; }
+  box.innerHTML = '<div class="Estrella-empty">正在搜索城市…</div>';
+  try {
+    var res = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=5&language=zh&format=json');
+    if (!res.ok) throw new Error('geo http ' + res.status);
+    var j = await res.json();
+    var list = (j && j.results) || [];
+    if (!list.length) { box.innerHTML = '<div class="Estrella-empty">没找到这个城市，换个名字试试</div>'; return; }
+    box.innerHTML = '';
+    list.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'xsj-wx-result';
+      b.textContent = r.name + (r.admin1 ? ' · ' + r.admin1 : '') + (r.country ? ' · ' + r.country : '');
+      b.addEventListener('click', function () {
+        weatherCity = { name: r.name, lat: r.latitude, lon: r.longitude, tz: r.timezone || 'Asia/Shanghai' };
+        persistWeatherCity();
+        applyWeatherCityLabel();
+        box.innerHTML = '';
+        weatherLoaded = false;
+        var body = $('E-weather-body');
+        if (body) body.innerHTML = '<div class="Estrella-empty">正在获取天气…</div>';
+        loadWeather();
+      });
+      box.appendChild(b);
+    });
+  } catch (e) {
+    box.innerHTML = '<div class="Estrella-empty">城市搜索暂时连不上，检查一下网络再试</div>';
+  }
+}
+var wxGo = $('E-weather-city-go');
+if (wxGo) wxGo.addEventListener('click', searchWeatherCity);
+var wxInput = $('E-weather-city-input');
+if (wxInput) wxInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); searchWeatherCity(); } });
 
 /* ================= 启动 ================= */
 $('E-persona-text').value = pers.persona;
