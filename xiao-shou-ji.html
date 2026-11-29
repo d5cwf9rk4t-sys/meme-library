@@ -639,7 +639,14 @@
       .Estrella-phone-container.E-fit-2 .Estrella-overview-num { font-size: 14px; }
       .Estrella-phone-container.E-fit-2 .Estrella-dock { padding: 7px 14px; border-radius: 20px; }
       .Estrella-phone-container.E-fit-2 .Estrella-dock .Estrella-icon-box { width: 42px; height: 42px; }
-    </style>
+    
+.xsj-price-row{display:flex;align-items:center;gap:6px;margin:6px 0;}
+.xsj-price-row .xsj-price-name{flex:0 0 118px;font-size:12px;word-break:break-all;}
+.xsj-price-row input{flex:1;min-width:0;}
+.xsj-price-head{display:flex;gap:6px;font-size:11px;opacity:.65;margin-top:4px;}
+.xsj-price-head span:first-child{flex:0 0 118px;}
+.xsj-price-head span{flex:1;}
+</style>
   </head>
   <body>
     <main class="layout">
@@ -954,6 +961,13 @@
                   <label for="P-drawmodel">画图模型</label>
                   <input type="text" id="P-drawmodel" placeholder="gemini-2.5-flash-image" spellcheck="false" />
                   <div class="hint">默认 gemini-2.5-flash-image（谷歌的画图模型），也可以填 imagen 开头的模型名。画图走这个模型自己的计费，和聊天分开算，会计入你谷歌账号的 API 用量。</div>
+                </div>
+                <div class="Estrella-set-field">
+                  <label>模型价格（美元 / 百万 token，可自己改）</label>
+                  <div class="xsj-price-head"><span>模型</span><span>输入</span><span>缓存</span><span>输出</span></div>
+                  <div id="PR-rows"></div>
+                  <div class="xsj-price-row"><span class="xsj-price-name">画图（每张）</span><input type="number" id="PR-draw" min="0" step="0.001" placeholder="不填就不计价" inputmode="decimal" /></div>
+                  <div class="hint">格子留空就用内置价格（灰字是当前内置价）：Argon / Carbon 现在 $2 / $0.1 / $10，2026 年 12 月 1 日起自动涨到 $4 / $0.2 / $20；Neon $3 / $0.15 / $15；DeepSeek 和没单独定价的模型默认按 Argon 价估算，你用的接口价格不一样就在这里改。填了点保存，账单按新价格把能重算的旧账一起重算。价格只存在这台设备的浏览器里。</div>
                 </div>
                 <div class="Estrella-set-field">
                   <label>记忆库</label>
@@ -2042,7 +2056,17 @@ var OLD_PRICES = {
 'gemini-4-neon': { pin: 3, pout: 15, pcache: 0.3},
 'gemini-4-carbon': { pin: 4, pout: 20, pcache: 0.4}
 };
+/* ===== 可编辑价格表（公开版加装）：设置里填的价格优先，存浏览器本地 xiaoshouji-prices-v1 ===== */
+var PRICE_MODELS = ['gemini-4-argon', 'gemini-4-carbon', 'gemini-4-neon', 'gemini-2.5-flash', 'deepseek-chat', 'deepseek-reasoner', '*'];
+var customPrices = {};
+try { customPrices = JSON.parse(localStorage.getItem('xiaoshouji-prices-v1') || '{}') || {}; } catch (e) { customPrices = {}; }
+function persistCustomPrices() { try { localStorage.setItem('xiaoshouji-prices-v1', JSON.stringify(customPrices)); } catch (e) {} }
 function priceFor(model, when) {
+var cp = customPrices[model] || customPrices['*'];
+if (cp && typeof cp.pin === 'number') return { pin: cp.pin, pout: cp.pout, pcache: cp.pcache, estimated: false };
+return builtinPriceFor(model, when);
+}
+function builtinPriceFor(model, when) {
 var t = (typeof when === 'number')? when: Date.now();
 if (model === 'gemini-4-neon') return { pin: 3, pout: 15, pcache: 0.15, estimated: false};
 if (model === 'gemini-4-argon' || model === 'gemini-4-carbon') {
@@ -2120,8 +2144,81 @@ persistUsage();
 renderUsageStats();
 if (typeof renderTodayOverview === 'function') renderTodayOverview();
 }
+function ensurePriceRows() {
+var box = $('PR-rows');
+if (!box || box.getAttribute('data-built')) return;
+box.setAttribute('data-built', '1');
+PRICE_MODELS.forEach(function (m, i) {
+var row = document.createElement('div');
+row.className = 'xsj-price-row';
+var label = (m === '*')? '其他模型（兜底）': m;
+row.innerHTML = '<span class="xsj-price-name">' + label + '</span>' +
+'<input type="number" min="0" step="0.01" inputmode="decimal" id="PR-' + i + '-in" />' +
+'<input type="number" min="0" step="0.01" inputmode="decimal" id="PR-' + i + '-cache" />' +
+'<input type="number" min="0" step="0.01" inputmode="decimal" id="PR-' + i + '-out" />';
+box.appendChild(row);
+});
+}
+function syncPriceForm() {
+ensurePriceRows();
+PRICE_MODELS.forEach(function (m, i) {
+var cp = customPrices[m];
+$('PR-' + i + '-in').value = cp? cp.pin: '';
+$('PR-' + i + '-cache').value = cp? cp.pcache: '';
+$('PR-' + i + '-out').value = cp? cp.pout: '';
+var bp = builtinPriceFor(m === '*'? 'gemini-4-argon': m);
+$('PR-' + i + '-in').placeholder = bp.pin;
+$('PR-' + i + '-cache').placeholder = bp.pcache;
+$('PR-' + i + '-out').placeholder = bp.pout;
+});
+var dr = $('PR-draw');
+if (dr) dr.value = (typeof customPrices.__draw === 'number')? customPrices.__draw: '';
+}
+function recomputeUsageTotals() {
+if (!usageStats.history || !usageStats.history.length) return;
+var hp = 0, total = 0;
+for (var i = 0; i < usageStats.history.length; i++) {
+var h = usageStats.history[i];
+var p = h.p || 0;
+var c = Math.min(h.c || 0, p);
+hp += p;
+total += costWith(priceFor(h.m, h.t), p, c, h.o || 0);
+}
+if (hp === (usageStats.sumPrompt || 0)) usageStats.totalCost = total;
+var cp = priceFor(usageStats.model);
+usageStats.estimated = cp.estimated;
+persistUsage();
+}
+function collectPriceForm() {
+ensurePriceRows();
+var changed = false;
+PRICE_MODELS.forEach(function (m, i) {
+var vi = $('PR-' + i + '-in').value.trim(), vc = $('PR-' + i + '-cache').value.trim(), vo = $('PR-' + i + '-out').value.trim();
+if (vi === '' && vc === '' && vo === '') { if (customPrices[m]) { delete customPrices[m]; changed = true; } return; }
+var bp = builtinPriceFor(m === '*'? 'gemini-4-argon': m);
+var np = { pin: vi === ''? bp.pin: parseFloat(vi), pcache: vc === ''? bp.pcache: parseFloat(vc), pout: vo === ''? bp.pout: parseFloat(vo) };
+if (isFinite(np.pin) && isFinite(np.pcache) && isFinite(np.pout)) { customPrices[m] = np; changed = true; }
+});
+var dr = $('PR-draw');
+if (dr) {
+var dv = dr.value.trim();
+if (dv === '') { if ('__draw' in customPrices) { delete customPrices.__draw; changed = true; } }
+else if (isFinite(parseFloat(dv))) { customPrices.__draw = parseFloat(dv); changed = true; }
+}
+persistCustomPrices();
+if (changed) {
+recomputeUsageTotals();
+if (typeof renderUsageStats === 'function') renderUsageStats();
+if (typeof renderTodayOverview === 'function') renderTodayOverview();
+}
+}
+function drawCostText() {
+if (typeof customPrices.__draw !== 'number') return '';
+return ' · 约 $' + (customPrices.__draw * drawCountTotal()).toFixed(3);
+}
 function priceText(model) { var p = priceFor(model); return '$' + p.pin + ' / $' + p.pcache + ' / $' + p.pout;}
 function priceHint(model) {
+if (customPrices[model] || customPrices['*']) return ' · 已按你自己填的价格算';
 if (model === 'gemini-4-neon') return '';
 if (Date.now() < PRICE_SWITCH_TS) return ' · 12月1日起输入 / 缓存 / 输出涨至 $4 / $0.2 / $20';
 return '';
@@ -2152,7 +2249,7 @@ var el = $('E-usage-stats');
 if (!el) return;
 if (!usageStats.rounds) {
 el.innerHTML = '<div class="Estrella-usage-note">还没聊过天。去微信里发几句，这里会把每轮的用量和花费同步记下来。</div>' +
-(drawCountTotal() ? '<div class="Estrella-usage-row"><span>TA 画的图</span><strong>' + drawCountTotal() + ' 张</strong></div><div class="Estrella-usage-note">画图走画图模型自己的计费，和上面的聊天花费分开算，图都存进了相册。</div>' : '') +
+(drawCountTotal() ? '<div class="Estrella-usage-row"><span>TA 画的图</span><strong>' + drawCountTotal() + ' 张' + drawCostText() + '</strong></div><div class="Estrella-usage-note">画图走画图模型自己的计费，和上面的聊天花费分开算，图都存进了相册。</div>' : '') +
 summaryUsageHTML();
 return;
 }
@@ -2163,7 +2260,7 @@ urow('最近一轮缓存率', fmtPct(usageStats.lastCacheRate)) +
 urow('平均缓存率', fmtPct(avg)) +
 urow('本次花费', '$' + usageStats.totalCost.toFixed(3)) +
 urow('上下文', fmtK(usageStats.lastPrompt) + ' / 1048.6k') +
-(drawCountTotal() ? urow('TA 画的图', drawCountTotal() + ' 张') : '') +
+(drawCountTotal() ? urow('TA 画的图', drawCountTotal() + ' 张' + drawCostText()) : '') +
 urow('当前单价（输入/缓存/输出）', priceText(usageStats.model)) +
 summaryUsageHTML() +
 '<div class="Estrella-usage-note">' + esc(usageStats.model) + ' · 共 ' + usageStats.rounds + ' 轮' + (usageStats.estimated? ' · 这个模型没有单独定价，按 Argon 价格估算': '') + priceHint(usageStats.model) + (drawCountTotal() ? ' · 画图走画图模型自己的计费，不算在这笔聊天花费里。' : '') + '</div>';
@@ -2752,6 +2849,7 @@ refreshModelPresets(conn.provider, conn.model, true);
 updateApiKeyHint(conn.provider);
 $('P-thinking').value = ['LOW', 'MEDIUM', 'HIGH'].indexOf(conn.thinking) >= 0 ? conn.thinking : 'LOW';
 $('P-drawmodel').value = conn.drawModel || 'gemini-2.5-flash-image';
+syncPriceForm();
 syncMemoryToggle();
 syncSearchToggle();
 syncDrawToggle();
@@ -2769,6 +2867,7 @@ conn.apiKey = $('P-apikey').value.trim();
 conn.model = (presetVal === 'custom'? $('P-model').value.trim(): presetVal) || (conn.provider === 'deepseek'? 'deepseek-chat': 'gemini-4-argon');
 conn.thinking = $('P-thinking').value;
 conn.drawModel = $('P-drawmodel').value.trim() || 'gemini-2.5-flash-image';
+collectPriceForm();
 pers.charName = $('P-charname').value.trim();
 pers.userName = $('P-username').value.trim();
 persistPers();
