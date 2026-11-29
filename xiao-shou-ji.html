@@ -306,7 +306,7 @@
       .Estrella-del-text { text-decoration: line-through; color: rgba(90, 158, 142, 0.45); }
       .Estrella-generated-text { white-space: pre-line; overflow-wrap: anywhere; word-break: break-word; }
       .Estrella-empty { color: rgba(90, 158, 142, 0.5); font-size: 12.5px; padding: 18px 0; text-align: center; letter-spacing: 1px; }
-      /* 足迹页 · 联网搜索来源链接 */
+      /* 历史页 · 联网搜索来源链接 */
       .Estrella-search-srcs { margin-top: 3px; }
       .Estrella-search-srcs a { color: var(--Estrella-glacier); text-decoration: underline; text-underline-offset: 2px; }
 
@@ -315,6 +315,14 @@
       .Estrella-row-title { font-size: 13.5px; line-height: 1.55; }
       .Estrella-row-sub { font-size: 11.5px; color: rgba(90, 158, 142, 0.62); line-height: 1.55; }
       .Estrella-row-right { font-size: 13px; white-space: nowrap; font-family: sans-serif; }
+
+      /* 购物车页 · 消费账本（真账）：本月合计行 + 可点删条目 */
+      .Estrella-spending-total { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 2px 2px; font-size: 13px; }
+      .Estrella-spending-total strong { font: 600 14px sans-serif; color: #33524a; white-space: nowrap; }
+      .Estrella-spending-item { cursor: pointer; }
+      .Estrella-spending-actions { display: flex; gap: 8px; white-space: nowrap; align-items: flex-start; }
+      .Estrella-spending-actions button { border: 1px solid rgba(90, 158, 142, 0.4); background: transparent; color: inherit; border-radius: 999px; padding: 4px 13px; font-size: 12px; font-family: inherit; cursor: pointer; }
+      .Estrella-spending-actions .Estrella-spending-del { border-color: rgba(179, 84, 63, 0.55); color: #b3543f; }
 
       .Estrella-stock-chart {
         width: 100%; height: 132px;
@@ -804,12 +812,10 @@
                 <div id="E-company-list"></div>
               </div>
 
-              <!-- 足迹 -->
+              <!-- 足迹：只留 TA 真做过的事、真调用过的工具 -->
               <div class="Estrella-page-view" id="E-page-footprint">
-                <div class="Estrella-dim-text">联网搜索</div>
-                <ul class="Estrella-list" id="E-search-list" style="margin-bottom: 22px;"></ul>
-                <div class="Estrella-dim-text">到过的地方</div>
-                <ul class="Estrella-list" id="E-footprint-list"></ul>
+                <div class="Estrella-dim-text">TA 的行动日志</div>
+                <ul class="Estrella-list" id="E-activity-list"></ul>
               </div>
 
               <!-- 微信 -->
@@ -885,25 +891,24 @@
                 </div>
               </div>
 
-              <!-- 购物车 -->
+              <!-- 购物车：购物清单 + 消费账本（归 TA 在聊天里记账） -->
               <div class="Estrella-page-view" id="E-page-cart">
                 <ul class="Estrella-list" id="E-cart-list"></ul>
-              </div>
-
-              <!-- 账单：模型花费 + 消费记录 -->
-              <div class="Estrella-page-view" id="E-page-records">
-                <div class="Estrella-dim-text">模型花费 · 微信聊天</div>
-                <div class="Estrella-usage-box" id="E-usage-stats"></div>
-                <div class="Estrella-dim-text" style="margin-top: 18px;">消费记录</div>
+                <div class="Estrella-dim-text" style="margin-top: 18px;">消费账本</div>
+                <div class="Estrella-spending-total" id="E-spending-total" style="display: none;"><span>本月消费合计</span><strong></strong></div>
                 <ul class="Estrella-list" id="E-records-list"></ul>
               </div>
 
-              <!-- 浏览历史 -->
+              <!-- 账单：只管模型花费 -->
+              <div class="Estrella-page-view" id="E-page-records">
+                <div class="Estrella-dim-text">模型花费 · 微信聊天</div>
+                <div class="Estrella-usage-box" id="E-usage-stats"></div>
+              </div>
+
+              <!-- 浏览历史：只放 TA 真联网搜过的记录 -->
               <div class="Estrella-page-view" id="E-page-history">
-                <div class="Estrella-dim-text">正常浏览</div>
-                <ul class="Estrella-list" id="E-history-normal" style="margin-bottom: 22px;"></ul>
-                <div class="Estrella-dim-text">已删除搜索记录</div>
-                <ul class="Estrella-list" id="E-history-deleted"></ul>
+                <div class="Estrella-dim-text">联网搜索</div>
+                <ul class="Estrella-list" id="E-search-list"></ul>
               </div>
 
               <!-- 备忘录 -->
@@ -996,7 +1001,7 @@
                       <span class="Estrella-toggle-label">允许 TA 联网搜索</span>
                       <button type="button" class="Estrella-switch" id="P-search-toggle" role="switch" aria-checked="true" aria-label="允许 TA 联网搜索"><span class="Estrella-switch-knob"></span></button>
                     </div>
-                    <div class="hint">开着时，TA 觉得需要查最新消息会自己联网搜（谷歌官方搜索，每月前 5000 次免费）；搜了什么、来源是哪些网页会单独记到足迹页，不会出现在聊天里。只在 Gemini 接口下能用。</div>
+                    <div class="hint">开着时，TA 觉得需要查最新消息会自己联网搜（谷歌官方搜索，每月前 5000 次免费）；搜了什么、来源是哪些网页会单独记到历史页，不会出现在聊天里。只在 Gemini 接口下能用。</div>
                   </div>
                   <div class="Estrella-set-field">
                     <label>画图</label>
@@ -1150,14 +1155,6 @@
           '茶水间的咖啡机坏了三天，行政说已经在走采购流程了。',
           '隔壁组有人把测试环境当正式环境发了版，现在全组在复盘。'
         ],
-        footprint: [
-          '11月19日｜公司楼下便利店｜34.263,108.942｜8,412步',
-          '11月18日｜河边公园｜34.271,108.955｜11,036步',
-          '11月17日｜常去的面馆｜34.258,108.937｜6,208步',
-          '11月16日｜地铁站｜34.252,108.949｜9,764步',
-          '11月15日｜旧书店｜34.266,108.931｜7,531步',
-          '11月14日｜家｜34.260,108.940｜3,187步'
-        ],
         private_chat: [
           '妈妈｜天冷了，多穿点，别总熬夜',
           '阿哲｜周末那家新开的火锅去不去',
@@ -1189,28 +1186,10 @@
           '二手《小径分岔的花园》｜旧书店没找到，网上淘的｜¥28.00',
           '手机壳｜旧的边角磕裂了｜¥19.90'
         ],
-        records: [
-          '11月19日｜便利店 关东煮+饭团｜¥16.50',
-          '11月18日｜地铁交通卡充值｜¥50.00',
-          '11月17日｜面馆 牛肉面｜¥22.00',
-          '11月16日｜打车回家｜¥18.60',
-          '11月15日｜旧书店 两本书｜¥64.00',
-          '11月14日｜超市 日用品｜¥93.40'
-        ],
-        history_normal: [
-          '冬天跑步需要戴手套吗',
-          '静音轴体推荐 办公',
-          '绿萝叶子发黄怎么救'
-        ],
-        history_deleted: [
-          '黄瓜味薯片 哪个牌子最好吃',
-          '给女生选围巾 什么颜色百搭',
-          '她下周生日 送什么不显得刻意'
-        ],
         memo: [],
         diary_date: '2026年11月19日',
         diary_weather: '晴，微冷，6℃',
-        diary: '今天把手机借给她看之前，其实犹豫了一下。不是有什么见不得人的，就是日记这东西，写的时候没想过会被第二个人翻到。\n她问我手机里都藏了什么，我说随便看。说出口才发现，原来也没那么难。备忘录里记着她的薯片口味，搜索记录里躺着没送出去的生日礼物，连绿萝浇水都要记下来——这些小事堆在一起，就是最近的日子。\n晚上沿河边走了一圈，风很冷，云倒是很好看。回来路上买了关东煮，站在便利店门口吃完才回家。明天评审，估计又要加班。早点睡吧。'
+        diary: '今天把手机借给她看之前，其实犹豫了一下。不是有什么见不得人的，就是日记这东西，写的时候没想过会被第二个人翻到。\n她问我手机里都藏了什么，我说随便看。说出口才发现，原来也没那么难。备忘录里记着她的薯片口味，连绿萝浇水都要记下来——这些小事堆在一起，就是最近的日子。\n晚上沿河边走了一圈，风很冷，云倒是很好看。回来路上买了关东煮，站在便利店门口吃完才回家。明天评审，估计又要加班。早点睡吧。'
       };
       state.phone = JSON.parse(JSON.stringify(DEMO));
 
@@ -1628,7 +1607,7 @@
         if (existing.indexOf(text) >= 0) return false;
         extraMemos.push(text);
         persistExtraMemos();
-        return true;
+        return text;
       }
       /* 从模型回复里截走记忆行：固定格式 [记忆] 一句话。只取第一行，其余同格式行也一并截走不显示、不重复存 */
       function extractMemory(text) {
@@ -1693,9 +1672,132 @@
         return { clean: kept.join('\n').trim(), forgets: targets };
       }
 
+      /* ================= 消费账本（购物车页「消费账本」，归 TA 在聊天里写，存浏览器本地） =================
+         TA 在聊天里用 [记账：名称 金额] 暗号记下真账后，购物车页显示真账（日期倒序），
+         列表上方有一行本月合计；还没有真账时只显示一行空状态提示，不放任何示例。
+         真账条目点一下变删除确认行，点「删除」才真删。
+         小数据，存 localStorage 键 xiaoshouji-spending-v1，不进 IndexedDB。 */
+      var SPEND_KEY = 'xiaoshouji-spending-v1';
+      var spendingRecords = [];
+      try {
+        var savedSpend = JSON.parse(localStorage.getItem(SPEND_KEY) || 'null');
+        if (Array.isArray(savedSpend)) {
+          spendingRecords = savedSpend.filter(function (r) {
+            return r && typeof r.name === 'string' && r.name.trim() && typeof r.amount === 'number' && isFinite(r.amount) && r.amount > 0 && typeof r.ts === 'number' && isFinite(r.ts);
+          }).map(function (r) {
+            return {
+              id: (typeof r.id === 'string' && r.id) ? r.id : ('s' + r.ts + '-' + Math.floor(Math.random() * 1e6)),
+              name: r.name.trim(),
+              amount: Math.round(r.amount * 100) / 100,
+              ts: r.ts
+            };
+          });
+        }
+      } catch (e) { /* 读不到就还没有真账 */ }
+      function persistSpending() { try { localStorage.setItem(SPEND_KEY, JSON.stringify(spendingRecords)); } catch (e) {} }
+      function fmtYuan(n) {
+        var v = Math.round((+n || 0) * 100) / 100;
+        return '¥' + (v % 1 === 0 ? String(v) : v.toFixed(2));
+      }
+      function fmtDayMD(ts) {
+        var d = new Date(ts);
+        return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+      }
+      function spendingSorted() {
+        return spendingRecords.slice().sort(function (a, b) { return b.ts - a.ts; });
+      }
+      function spendingMonthTotal() {
+        var n = new Date(), sum = 0;
+        spendingRecords.forEach(function (r) {
+          var d = new Date(r.ts);
+          if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth()) sum += r.amount;
+        });
+        return Math.round(sum * 100) / 100;
+      }
+      function addSpending(parsed) {
+        var rec = { id: 's' + Date.now() + '-' + Math.floor(Math.random() * 1e6), name: parsed.name, amount: parsed.amount, ts: Date.now() };
+        spendingRecords.push(rec);
+        persistSpending();
+        return rec;
+      }
+      /* 解析暗号里的一笔账：「名称 金额」，金额取末尾的数字，允许小数，允许 ¥ 前缀与 元/块 后缀；
+         名称为空、没有数字、金额不大于 0 都算解析失败，整行忽略 */
+      function parseSpendingLine(raw) {
+        var s = String(raw || '').trim();
+        if (!s) return null;
+        var m = s.match(/^(.*?)[\s¥￥]*(\d+(?:\.\d{1,2})?)\s*(?:元|块钱|块)?$/);
+        if (!m) return null;
+        var name = m[1].replace(/[\s：:，,、·\-—]+$/, '').trim();
+        var amount = parseFloat(m[2]);
+        if (!name || !isFinite(amount) || amount <= 0) return null;
+        return { name: name, amount: Math.round(amount * 100) / 100 };
+      }
+      /* 从模型回复里截走记账行：固定格式 [记账：名称 金额]。一轮最多记一笔（只认第一个解析成功的），
+         其余同格式行也一并截走不显示、不重复存；解析不出金额的行同样截走、只是不记账 */
+      function extractSpending(text) {
+        var src = String(text || '');
+        var found = null;
+        var kept = [];
+        src.split(/\r?\n/).forEach(function (line) {
+          var m = line.match(/^\s*(?:[\[【]\s*记账\s*[:：]\s*([^\]】]+?)\s*[\]】]|[\[【]\s*记账\s*[\]】]\s*[:：]?\s*(.+?)\s*$|记账\s*[:：]\s*(.+?)\s*$)/) || line.match(/^\s*\[SPEND\]\s*[:：]?\s*(.+?)\s*$/i);
+          if (m) {
+            if (found === null) {
+              var parsed = parseSpendingLine((m[1] || m[2] || m[3] || '').trim());
+              if (parsed) found = parsed;
+            }
+            return;
+          }
+          kept.push(line);
+        });
+        return { clean: kept.join('\n').trim(), spend: found };
+      }
+      /* 购物车页「消费账本」渲染：没有真账时只显示一行空状态提示（不放示例）；
+         有真账时只显示真账 + 本月合计，真账条目可点删（点一下出确认行，点「删除」才删） */
+      var spendingArmId = null;
+      function renderSpending() {
+        var list = $('E-records-list');
+        if (!list) return;
+        var totalEl = $('E-spending-total');
+        if (!spendingRecords.length) {
+          spendingArmId = null;
+          if (totalEl) totalEl.style.display = 'none';
+          list.innerHTML = '<li class="Estrella-empty">还没有记账，在聊天里跟 TA 报一笔，就会记到这里</li>';
+          return;
+        }
+        if (totalEl) {
+          totalEl.style.display = '';
+          totalEl.innerHTML = '<span>本月消费合计</span><strong>' + esc(fmtYuan(spendingMonthTotal())) + '</strong>';
+        }
+        list.innerHTML = spendingSorted().map(function (r) {
+          if (r.id === spendingArmId) {
+            return '<li class="Estrella-spending-item" data-spend-id="' + esc(r.id) + '"><div class="Estrella-row-item"><div class="Estrella-row-main"><div class="Estrella-row-title">删除这条记录？</div>' +
+              '<div class="Estrella-row-sub">' + esc(r.name) + ' · ' + esc(fmtDayMD(r.ts)) + ' · ' + esc(fmtYuan(r.amount)) + '</div></div>' +
+              '<div class="Estrella-spending-actions"><button type="button" class="Estrella-spending-del" data-spend-del="1">删除</button><button type="button" data-spend-cancel="1">取消</button></div></div></li>';
+          }
+          return '<li class="Estrella-spending-item" data-spend-id="' + esc(r.id) + '"><div class="Estrella-row-item"><div class="Estrella-row-main"><div class="Estrella-row-title">' + esc(r.name) + '</div>' +
+            '<div class="Estrella-row-sub">' + esc(fmtDayMD(r.ts)) + '</div></div>' +
+            '<div class="Estrella-row-right">' + esc(fmtYuan(r.amount)) + '</div></div></li>';
+        }).join('');
+        list.querySelectorAll('.Estrella-spending-item').forEach(function (li) {
+          li.addEventListener('click', function (ev) {
+            var id = li.getAttribute('data-spend-id');
+            var t = ev.target;
+            if (t && t.getAttribute && t.getAttribute('data-spend-del')) {
+              spendingRecords = spendingRecords.filter(function (r) { return r.id !== id; });
+              persistSpending();
+              spendingArmId = null;
+              renderSpending();
+              return;
+            }
+            if (t && t.getAttribute && t.getAttribute('data-spend-cancel')) { spendingArmId = null; renderSpending(); return; }
+            if (spendingArmId !== id) { spendingArmId = id; renderSpending(); }
+          });
+        });
+      }
+
       /* ================= 联网搜索（谷歌官方搜索 grounding，只在 Gemini 接口下可用） =================
          开关存浏览器本地，默认开着。TA 搜完后，接口会把搜了什么、来源网页一起返回，
-         这些不进聊天正文，单独存进 searchLog，渲染到足迹页最上面，按时间一条条列着。 */
+         这些不进聊天正文，单独存进 searchLog，渲染到历史页，按时间一条条列着。 */
       var SEARCHSET_KEY = 'xiaoshouji-websearch-v1';
       var webSearchEnabled = true;
       try {
@@ -1740,9 +1842,9 @@
         searchLog.unshift({ t: Date.now(), q: meta.queries.slice(), src: meta.sources.slice(0, 12) });
         if (searchLog.length > 100) searchLog = searchLog.slice(0, 100);
         persistSearchLog();
-        renderSearchFootprints();
+        renderSearchHistory();
       }
-      function renderSearchFootprints() {
+      function renderSearchHistory() {
         var el = $('E-search-list');
         if (!el) return;
         if (!searchLog.length) {
@@ -1756,6 +1858,43 @@
           return '<li><div class="Estrella-dim-text">' + esc(fmtShort(en.t)) + '</div>' +
             '<div class="Estrella-row-title">搜了：' + esc(en.q.length ? en.q.join('；') : '（未记录关键词）') + '</div>' +
             (srcs ? '<div class="Estrella-search-srcs">' + srcs + '</div>' : '') + '</li>';
+        }).join('');
+      }
+
+      /* ================= 行动日志（足迹页，记 TA 真做过的事） =================
+         TA 在聊天里真记住一条备忘、真删掉一条、真画出一张图、真记下一笔账时，
+         页面在事发当下往这里追加一行（带时间），倒序显示、最多留最近 100 条。
+         全部是页面亲历的真事：不由模型生成、不进「让 TA 更新手机」的数据、也没有示例。
+         小数据，存 localStorage 键 xiaoshouji-activity-log-v1。 */
+      var ACTLOG_KEY = 'xiaoshouji-activity-log-v1';
+      var activityLog = [];
+      try {
+        var savedActLog = JSON.parse(localStorage.getItem(ACTLOG_KEY) || 'null');
+        if (Array.isArray(savedActLog)) {
+          activityLog = savedActLog.filter(function (en) {
+            return en && typeof en.t === 'number' && isFinite(en.t) && typeof en.text === 'string' && en.text.trim();
+          }).map(function (en) { return { t: en.t, text: en.text.trim() }; });
+        }
+      } catch (e) { /* 读不到就还没有行动记录 */ }
+      function persistActivityLog() { try { localStorage.setItem(ACTLOG_KEY, JSON.stringify(activityLog)); } catch (e) {} }
+      function recordActivity(text) {
+        var t = String(text || '').trim();
+        if (!t) return;
+        activityLog.unshift({ t: Date.now(), text: t });
+        if (activityLog.length > 100) activityLog = activityLog.slice(0, 100);
+        persistActivityLog();
+        renderActivityLog();
+      }
+      function renderActivityLog() {
+        var el = $('E-activity-list');
+        if (!el) return;
+        if (!activityLog.length) {
+          el.innerHTML = '<li class="Estrella-empty">还没有行动记录，TA 记备忘、删备忘、画图、记账时，这里会留一行</li>';
+          return;
+        }
+        el.innerHTML = activityLog.map(function (en) {
+          return '<li><div class="Estrella-dim-text">' + esc(fmtShort(en.t)) + '</div>' +
+            '<div class="Estrella-row-title">' + esc(en.text) + '</div></li>';
         }).join('');
       }
 
@@ -1827,6 +1966,7 @@ var BUILTIN_STICKER_DATA = {
  'zoggy_zaima': 'data:image/jpeg;base64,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',
  'zoggy_zhenduojia': 'data:image/jpeg;base64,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'
 };
+
       var BUILTIN_STICKERS = [
         { id: 'zoggy_aini', name: '爱你' },
         { id: 'zoggy_bixin', name: '比心' },
@@ -2078,6 +2218,7 @@ var BUILTIN_STICKER_DATA = {
         if (target) target.classList.add('Estrella-show');
         $('Estrella-nav-title').textContent = title;
         if (appId === 'settings') syncSettingsForm();
+        if (appId === 'cart') renderSpending();
         if (appId === 'album') renderAlbum();
         if (appId === 'weather') loadWeather();
         home.classList.add('Estrella-hidden');
@@ -2218,15 +2359,8 @@ var BUILTIN_STICKER_DATA = {
           ? p.company.map(function (c) { return '<div class="Estrella-complaint-box">' + esc(c) + '</div>'; }).join('')
           : '<div class="Estrella-empty">暂无内容</div>';
 
-        renderSearchFootprints();
-        $('E-footprint-list').innerHTML = p.footprint.length
-          ? p.footprint.map(function (f) {
-              var parts = f.split(/[｜|]/).map(function (x) { return x.trim(); });
-              var sub = parts.slice(2).filter(Boolean).join(' · ');
-              return '<li><div class="Estrella-dim-text">' + esc(parts[0] || '') + '</div><div class="Estrella-row-item"><div class="Estrella-row-main"><div class="Estrella-row-title">' + esc(parts[1] || f) + '</div>' +
-                (sub ? '<div class="Estrella-row-sub">' + esc(sub) + '</div>' : '') + '</div></div></li>';
-            }).join('')
-          : '<li class="Estrella-empty">暂无足迹</li>';
+        renderSearchHistory();
+        renderActivityLog();
 
         $('E-cart-list').innerHTML = p.shopping.length
           ? p.shopping.map(function (it) {
@@ -2237,21 +2371,7 @@ var BUILTIN_STICKER_DATA = {
             }).join('')
           : '<li class="Estrella-empty">购物车是空的</li>';
 
-        $('E-records-list').innerHTML = p.records.length
-          ? p.records.map(function (it) {
-              var parts = it.split(/[｜|]/).map(function (x) { return x.trim(); });
-              return '<li><div class="Estrella-row-item"><div class="Estrella-row-main"><div class="Estrella-row-title">' + esc(parts[1] || it) + '</div>' +
-                '<div class="Estrella-row-sub">' + esc(parts[0] || '') + '</div></div>' +
-                (parts[2] ? '<div class="Estrella-row-right">' + esc(parts[2]) + '</div>' : '') + '</div></li>';
-            }).join('')
-          : '<li class="Estrella-empty">暂无消费记录</li>';
-
-        $('E-history-normal').innerHTML = p.history_normal.length
-          ? p.history_normal.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('')
-          : '<li class="Estrella-empty">暂无记录</li>';
-        $('E-history-deleted').innerHTML = p.history_deleted.length
-          ? p.history_deleted.map(function (h) { return '<li class="Estrella-del-text">' + esc(h) + '</li>'; }).join('')
-          : '<li class="Estrella-empty">暂无记录</li>';
+        renderSpending();
 
         var memoAll = allMemos();
         $('E-memo-list').innerHTML = memoAll.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('');
@@ -2426,8 +2546,8 @@ if (t) t.remove();
 }
 
 /* ================= EstrellaPhone 解析 / 序列化 ================= */
-var TAGS = ['usage','stock_up','stock_down','company','footprint','private_chat','group_chat','social','shopping','records','history_normal','history_deleted','memo','diary_date','diary_weather','diary'];
-var LIST_TAGS = { company: 1, footprint: 1, private_chat: 1, group_chat: 1, social: 1, shopping: 1, records: 1, history_normal: 1, history_deleted: 1, memo: 1};
+var TAGS = ['usage','stock_up','stock_down','company','private_chat','group_chat','social','shopping','memo','diary_date','diary_weather','diary'];
+var LIST_TAGS = { company: 1, private_chat: 1, group_chat: 1, social: 1, shopping: 1, memo: 1};
 function parsePhoneBlock(text) {
 if (!text || text.indexOf('<EstrellaPhone>') < 0) return null;
 var data = {}, found = false;
@@ -2722,7 +2842,7 @@ p += '你们正在微信上聊天。像真人发微信一样回复：简短、�
 '她有时会直接发照片给你，照片就附在她的消息里，你能看清照片里的内容——就着照片里的东西自然地回应，像真人收到照片那样聊，不要说「我看到你发的图片了」这类话。\n' +
 '现在是' + fmtFull(new Date()) + '。每条消息开头方括号里的时间是那条消息的发送时间，最新一条消息的时间就是现在；你可以据此判断现在是白天还是深夜、距上次聊天过了多久，回复时自然地体现出来（比如深夜提醒早点睡、隔了很久才回复就别装作一直在聊）。回复时不要在你的消息前面加时间或方括号，时间戳由手机自动显示。';
 if (s.provider === 'gemini' && webSearchEnabled) {
-p += '你有联网搜索的能力：遇到需要最新消息、实时信息，或者你不确定的事实时，可以自己联网查了再回答，不用先问她。回复里不要贴网址、不要标注来源出处，就像平时聊天一样自然地说查到的内容；你搜了什么、来源是哪些网页，手机会单独记到足迹里，不用你操心。';
+p += '你有联网搜索的能力：遇到需要最新消息、实时信息，或者你不确定的事实时，可以自己联网查了再回答，不用先问她。回复里不要贴网址、不要标注来源出处，就像平时聊天一样自然地说查到的内容；你搜了什么、来源是哪些网页，手机会单独记到历史里，不用你操心。';
 }
 if (drawEnabled && s.provider === 'gemini') {
 p += '你还会画图，能把画好的图直接发到微信聊天里：当她请你画点什么（比如「画一只猫」「画给我看看」），或者你自己想给她看一个画面时，就在回复里单独起一行，严格按这个格式写：[画图：画面的详细描述]，手机会照着描述把图画出来发出去，你不用也不能自己贴图片链接。描述要具体：画什么、什么场景、什么氛围光线、什么画风，一句话写清，可以用中文。规矩：一轮最多画一张；她没提画图、你也没有特别想给她看的画面时，就不要用这个格式，正常聊天就好。画图要花一点时间，暗号前后可以配一两句简短的话，比如先说一句「等我一下」，图发出去之后再接着聊。历史消息里以[画图：]开头的，就是你之前画过并发给她的图。';
@@ -2740,6 +2860,11 @@ p += '\n【记忆库】你的备忘录「其他备忘」现在是空的。';
 p += '\n【记备忘的方法】如果这次聊天里出现了值得长期记住的事（约定、日期、喜好、重要安排、对方随口提到以后还会用到的信息），就在你回复的最后单独起一行，严格按这个格式写：[记忆] 一句话概括要记住的事。规矩：一轮最多写一行、只记最重要的一件；只写一行、不要换行、一句话说完、简短具体；已经在上面记忆库里有的事不要重复记；宁可少记，一次性的琐事、随口的闲聊、过两天就没用的信息不要记；没有值得记的就不要写这一行。这一行不会显示在聊天里，是手机自动截下来存进备忘录用的，所以不要在正文里提它、不要解释它。';
 p += '\n【删备忘的方法】记忆库里要是有记错的、已经过期的、重复的，或者当时随手记下、其实没什么用的琐事，你可以把那条删掉：在你回复的最后单独起一行，严格按这个格式写：[忘掉：编号]，编号就是上面记忆库里那条前面的数字；也可以写 [忘掉：那条备忘的原文关键词]。她开口让你忘掉某件事时，同样用这个格式删。一轮最多删三条；拿不准该不该删的先留着，重要的约定和日期不要乱删。这一行同样不会显示在聊天里，不要在正文里提它、不要解释它；正文里照常聊天就好，比如她让你删时随口应一声就行。';
 }
+var spendForPrompt = spendingSorted();
+if (spendForPrompt.length) {
+p += '\n【消费账本】购物车页里的「消费账本」是你替她记的账本，本月消费合计' + fmtYuan(spendingMonthTotal()) + '，最近的记录是：\n' + spendForPrompt.slice(0, 10).map(function (r) { return fmtDayMD(r.ts) + ' ' + r.name + ' ' + fmtYuan(r.amount); }).join('\n') + '\n她问起这个月花了多少、最近买了什么时，照着这里答，不要自己另编数字。';
+}
+p += '\n【记账的方法】购物车页里的「消费账本」这块地方归你写、由你维护：那里现在可能是空的，你记下的真账会一条条列在那里。她在聊天里提到自己买了什么、花了多少钱，并让你记一下（或者明显是在向你报这笔账）时，就在你回复的最后单独起一行，严格按这个格式写：[记账：名称 金额]，例如 [记账：奶茶 18]、[记账：地铁交通卡充值 50]。规矩：金额只能用她亲口说的数字，不许猜、不许编；金额没说清就先在正文里问她，不要写这一行；一轮最多记一笔；名称写她买的东西，简短具体。这一行不会显示在聊天里，是手机自动截下来存进账本用的，所以不要在正文里提它、不要解释它；正文里照常聊天、随口应她一声记好了就行。';
 var stickersNow = stickerList();
 if (stickersNow.length) {
 p += '\n【发表情包】你可以在回复里发表情包：想发的时候，单独起一行，严格按这个格式写：[表情：表情名]，手机会把这一行换成对应的表情图发出去。可以只发一个表情，也可以文字和表情各占一行。不要每轮都发，聊到那个情绪时偶尔发一个就好；一轮最多发一个。只能用下面列表里的名字，写错了就发不出去。列表里带括号的，括号里是这张表情的意思，挑的时候按意思挑、不要光看名字猜：' + stickersNow.map(function (x) { return x.desc ? (x.name + '（' + x.desc + '）') : x.name; }).join('、') + '。';
@@ -2756,19 +2881,15 @@ return '现在' + state.directInfo.userName + '正在查看你的手机。请只
 '<stock_up>上涨数值，带+和%，保留两位小数</stock_up>\n' +
 '<stock_down>下跌数值，带-和%，保留两位小数</stock_down>\n' +
 '<company>恰好3条公司内部吐槽，每条一行，涉及不同事务</company>\n' +
-'<footprint>恰好6条足迹，由近到远，格式：日期｜地点｜纬度,经度｜步数</footprint>\n' +
 '<private_chat>恰好6条与不同人的私聊，格式：姓名或备注｜最新消息片段</private_chat>\n' +
 '<group_chat>恰好6条群聊，格式：群名｜最新消息片段</group_chat>\n' +
 '<social>恰好6条朋友圈动态，格式：发布者｜内容</social>\n' +
 '<shopping>恰好6条购物记录，格式：商品｜简短描述｜价格（带¥）</shopping>\n' +
-'<records>恰好6条消费记录，由近到远，格式：日期｜项目｜金额</records>\n' +
-'<history_normal>恰好3条正常搜索记录，每条一行</history_normal>\n' +
-'<history_deleted>恰好3条已删除的搜索记录，每条一行，比正常记录更私密、更能体现没说出口的心思</history_deleted>\n' +
 '<memo>留空，不要填写任何内容</memo>\n' +
 '<diary_date>今天的完整日期</diary_date>\n' +
 '<diary_weather>今天的天气，可带温度</diary_weather>\n' +
 '<diary>以你第一人称写180到350字的日记，记录近期真实发生的事和未公开的想法，不要写成剧情总结，不要替对方决定感受</diary>\n' +
-'内容要符合你的人设、经济水平与生活习惯，日期、地点、天气、消费、步数彼此一致；一部分记录自然地与' + state.directInfo.userName + '或你们的关系有关，但不要每条都围着对方转。不要出现“AI”“模型”“角色卡”“设定”等词。\n' +
+'内容要符合你的人设、经济水平与生活习惯，日期、地点、天气、消费彼此一致；一部分记录自然地与' + state.directInfo.userName + '或你们的关系有关，但不要每条都围着对方转。不要出现“AI”“模型”“角色卡”“设定”等词。\n' +
 '当前时间：' + fmtFull(new Date()) + '。\n最近微信对话（供你把握近况）：\n' + (recent || '（暂无）');
 }
 function apiErrorText(status, bodyText) {
@@ -2819,7 +2940,7 @@ var parts = (cand && cand.content && cand.content.parts) || [];
 var out = parts.map(function (x) { return x.text || '';}).join('').trim();
 if (!out) throw new Error('模型没有返回文字' + (data.promptFeedback && data.promptFeedback.blockReason? '（被拦截：' + data.promptFeedback.blockReason + '）': ''));
 var um = data.usageMetadata || null;
-/* 搜索痕迹只从 groundingMetadata 里取，不进回复正文，单独记到足迹页 */
+/* 搜索痕迹只从 groundingMetadata 里取，不进回复正文，单独记到历史页 */
 var searchMeta = null;
 var gm = (cand && cand.groundingMetadata) || null;
 if (gm) {
@@ -2943,6 +3064,7 @@ chatEl.appendChild(bubbleRow(dmsg));
 chatEl.scrollTop = chatEl.scrollHeight;
 renderWxList();
 renderUsageStats();
+recordActivity('画了一张图：' + (promptText.length > 40 ? promptText.slice(0, 40) + '…' : promptText));
 return true;
 } catch (e) {
 hideTyping();
@@ -3045,7 +3167,8 @@ chatEl.appendChild(noteEl('TA 的手机内容刚刚更新了'));
 var extracted = extractMemory(text);
 text = extracted.clean;
 if (extracted.memory && memoryEnabled) {
-if (addMemory(extracted.memory)) renderPhone();
+var addedMemo = addMemory(extracted.memory);
+if (addedMemo) { recordActivity('记住了：' + addedMemo); renderPhone(); }
 }
 /* 删备忘：再把 [忘掉：…] 行截走——同样不显示在聊天里；开着开关时按编号或关键词删掉对应的那条，
    真删掉的会在他这轮消息后面留一条小提示，让她看得见删了什么 */
@@ -3055,10 +3178,16 @@ var forgotten = [];
 if (memoryEnabled) {
 forgetExtracted.forgets.forEach(function (t) {
 var removed = forgetMemory(t);
-if (removed) forgotten.push(removed);
+if (removed) { forgotten.push(removed); recordActivity('删掉了一条备忘：' + removed); }
 });
 if (forgotten.length) renderPhone();
 }
+/* 记账：再把 [记账：名称 金额] 行截走——同样不显示在聊天里；解析成功就存进购物车页的消费账本，
+   记完在他这轮消息后面留一条小提示，让她看得见记了哪一笔 */
+var spendExtracted = extractSpending(text);
+text = spendExtracted.clean;
+var spentRecord = spendExtracted.spend? addSpending(spendExtracted.spend): null;
+if (spentRecord) recordActivity('记了一笔账：' + spentRecord.name + ' ' + fmtYuan(spentRecord.amount));
 /* 表情暗号：[表情：名字] 先拆成独立一行，逐行发送时换成表情图；名字对不上就按普通文字发 */
 text = text.replace(/\[表情[:：]\s*[^\]]+?\]/g, function (mm) { return '\n' + mm + '\n'; });
 /* 画图暗号：[画图：描述] 同样先拆成独立一行，逐行发送时真的去画；一轮最多画一张，多出来的按普通文字发 */
@@ -3091,6 +3220,11 @@ if (forgotten.length) {
 chatEl.appendChild(noteEl('TA 删掉了 ' + forgotten.length + ' 条备忘：' + forgotten.map(function (t) { return t.length > 40 ? t.slice(0, 40) + '…' : t; }).join('；')));
 chatEl.scrollTop = chatEl.scrollHeight;
 }
+if (spentRecord) {
+chatEl.appendChild(noteEl('已记一笔：' + spentRecord.name + ' ' + fmtYuan(spentRecord.amount)));
+chatEl.scrollTop = chatEl.scrollHeight;
+renderSpending();
+}
 renderWxList();
 }
 /* 用户消息（文字 / 表情 / 照片）追加完之后，统一走这里请 TA 回复；userImages 是这条消息带的图片数组 */
@@ -3110,7 +3244,7 @@ var history = state.chat.slice(ctxSummary.covered, -1);
 var result = await callModel(s, history, apiText, 2048, true, userImages, webSearchEnabled && s.provider === 'gemini');
 hideTyping();
 recordUsage(result.usage, s.model);
-/* 这一轮真联网搜了：关键词和来源只记进足迹页，聊天正文里不出现 */
+/* 这一轮真联网搜了：关键词和来源只记进历史页，聊天正文里不出现 */
 if (result.search) recordSearch(result.search);
 await deliverReply(result.text);
 } catch (e) {
@@ -3432,7 +3566,7 @@ if (searchToggleEl) searchToggleEl.addEventListener('click', function () {
 webSearchEnabled = !webSearchEnabled;
 persistWebSearchEnabled();
 syncSearchToggle();
-setPhoneStatus(webSearchEnabled ? '联网搜索已开：TA 需要时会自己联网查，来源记到足迹页。' : '联网搜索已关：TA 不会再联网搜索。', 'ok');
+setPhoneStatus(webSearchEnabled ? '联网搜索已开：TA 需要时会自己联网查，来源记到历史页。' : '联网搜索已关：TA 不会再联网搜索。', 'ok');
 });
 function syncDrawToggle() {
 var t = $('P-draw-toggle');
