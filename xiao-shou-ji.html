@@ -159,6 +159,23 @@
 
       /* ============ 设置页（手机内） ============ */
       .Estrella-set-intro { font-size: 12.5px; line-height: 1.9; color: rgba(90, 158, 142, 0.72); margin: 2px 0 16px; }
+      /* 设置分组：标题带一条细线，和下面字段拉开层次 */
+      .Estrella-set-group { margin-bottom: 6px; }
+      .Estrella-set-group-title { font-size: 12px; letter-spacing: 2.5px; font-weight: 600; color: var(--Estrella-glacier); margin: 20px 0 12px; padding-bottom: 7px; border-bottom: 1px solid rgba(90, 158, 142, 0.20); display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .Estrella-set-group:first-of-type .Estrella-set-group-title { margin-top: 2px; }
+      .Estrella-set-group-title .sub { font-size: 10.5px; letter-spacing: 0.5px; font-weight: 400; color: rgba(90, 158, 142, 0.55); font-family: sans-serif; }
+      /* 高级设置：默认合上的折叠区 */
+      .Estrella-set-advanced { border: 1px solid rgba(90, 158, 142, 0.24); border-radius: 12px; background: rgba(255, 255, 255, 0.38); margin: 22px 0 4px; overflow: hidden; }
+      .Estrella-set-advanced > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; min-height: 44px; font-size: 12px; letter-spacing: 2.5px; font-weight: 600; color: var(--Estrella-glacier); user-select: none; -webkit-user-select: none; }
+      .Estrella-set-advanced > summary::-webkit-details-marker { display: none; }
+      .Estrella-set-advanced > summary .sub { font-size: 10.5px; letter-spacing: 0.5px; font-weight: 400; color: rgba(90, 158, 142, 0.55); font-family: sans-serif; }
+      .Estrella-set-advanced > summary .chev { flex: 0 0 auto; font-size: 11px; color: rgba(90, 158, 142, 0.65); transition: transform 0.2s; font-family: sans-serif; }
+      .Estrella-set-advanced[open] > summary .chev { transform: rotate(180deg); }
+      .Estrella-set-advanced > summary:active { opacity: 0.65; }
+      .Estrella-set-advanced-body { padding: 2px 13px 13px; border-top: 1px solid rgba(90, 158, 142, 0.14); }
+      .Estrella-set-advanced-body .Estrella-set-field:last-child { margin-bottom: 4px; }
+      .Estrella-set-advanced-body .Estrella-set-actions { margin-top: 12px; }
+      @media (prefers-reduced-motion: reduce) { .Estrella-set-advanced > summary .chev { transition: none; } }
       .Estrella-set-field { margin-bottom: 14px; }
       .Estrella-set-field label { display: block; font-size: 11px; letter-spacing: 1.5px; color: rgba(90, 158, 142, 0.58); margin-bottom: 6px; }
       .Estrella-set-field input, .Estrella-set-field select {
@@ -901,118 +918,137 @@
               <!-- 模型设置 -->
               <div class="Estrella-page-view" id="E-page-settings">
                 <p class="Estrella-set-intro">微信聊天用的就是这里的设置。填好点保存，立刻生效；Key 只保存在这台设备的浏览器里，不会上传到别处。</p>
-                <div class="Estrella-set-field">
-                  <label for="P-provider">接口</label>
-                  <select id="P-provider">
-                    <option value="gemini">Google Gemini（官方直连）</option>
-                    <option value="openai">OpenAI 兼容接口（自定义地址）</option>
+
+                <section class="Estrella-set-group" aria-label="连接">
+                  <h3 class="Estrella-set-group-title">连接 <span class="sub">Key、接口与模型</span></h3>
+                  <div class="Estrella-set-field">
+                    <label for="P-provider">接口</label>
+                    <select id="P-provider">
+                      <option value="gemini">Google Gemini（官方直连）</option>
+                      <option value="openai">OpenAI 兼容接口（自定义地址）</option>
                     <option value="deepseek">DeepSeek（预设 · 国内直连）</option>
-                  </select>
-                </div>
-                <div class="Estrella-set-field" id="PF-baseurl" hidden>
-                  <label for="P-baseurl">接口地址 Base URL</label>
-                  <input type="text" id="P-baseurl" placeholder="https://…/v1" spellcheck="false" />
-                </div>
-                <div class="Estrella-set-field">
-                  <label for="P-apikey">API Key</label>
-                  <input type="password" id="P-apikey" placeholder="粘贴你的 API Key" autocomplete="off" spellcheck="false" />
-                  <div class="hint" id="P-apikey-hint">聊天时手机直连谷歌，需要挂梯子。</div>
-                </div>
-                <div class="Estrella-set-field">
-                  <label for="P-model-preset">模型</label>
-                  <select id="P-model-preset">
-                    <option value="gemini-4-argon">gemini-4-argon</option>
-                    <option value="gemini-4-neon">gemini-4-neon</option>
-                    <option value="gemini-4-carbon">gemini-4-carbon</option>
-                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                    <option value="custom">自定义模型名…</option>
-                  </select>
-                </div>
-                <div class="Estrella-set-field" id="PF-model-custom" hidden>
-                  <label for="P-model">自定义模型名</label>
-                  <input type="text" id="P-model" placeholder="填 API 里能看到的模型 ID" spellcheck="false" />
-                </div>
-                <div class="Estrella-set-field">
-                  <label for="P-thinking">思考强度</label>
-                  <select id="P-thinking">
-                    <option value="LOW">低</option>
-                    <option value="MEDIUM">中</option>
-                    <option value="HIGH">高</option>
-                  </select>
-                  <div class="hint">低最省钱。思考强度只对 Gemini 接口生效，其他接口会忽略。</div>
-                </div>
-                <div class="Estrella-set-field">
-                  <label>联网搜索</label>
-                  <div class="Estrella-toggle-row">
-                    <span class="Estrella-toggle-label">允许 TA 联网搜索</span>
-                    <button type="button" class="Estrella-switch" id="P-search-toggle" role="switch" aria-checked="true" aria-label="允许 TA 联网搜索"><span class="Estrella-switch-knob"></span></button>
+                    </select>
                   </div>
-                  <div class="hint">开着时，TA 觉得需要查最新消息会自己联网搜（谷歌官方搜索，每月前 5000 次免费）；搜了什么、来源是哪些网页会单独记到足迹页，不会出现在聊天里。只在 Gemini 接口下能用。</div>
-                </div>
-                <div class="Estrella-set-field">
-                  <label>画图</label>
-                  <div class="Estrella-toggle-row">
-                    <span class="Estrella-toggle-label">让 TA 能画图</span>
-                    <button type="button" class="Estrella-switch" id="P-draw-toggle" role="switch" aria-checked="true" aria-label="让 TA 能画图"><span class="Estrella-switch-knob"></span></button>
+                  <div class="Estrella-set-field" id="PF-baseurl" hidden>
+                    <label for="P-baseurl">接口地址 Base URL</label>
+                    <input type="text" id="P-baseurl" placeholder="https://…/v1" spellcheck="false" />
                   </div>
-                  <div class="hint">开着时，你在聊天里让 TA 画点什么，或者点输入栏「＋」里的画图，TA 就会把画好的图直接发到聊天里，也会存进相册。画图只在 Gemini 接口下能用，和聊天共用同一个 Key。</div>
-                </div>
-                <div class="Estrella-set-field">
-                  <label for="P-drawmodel">画图模型</label>
-                  <input type="text" id="P-drawmodel" placeholder="gemini-2.5-flash-image" spellcheck="false" />
-                  <div class="hint">默认 gemini-2.5-flash-image（谷歌的画图模型），也可以填 imagen 开头的模型名。画图走这个模型自己的计费，和聊天分开算，会计入你谷歌账号的 API 用量。</div>
-                </div>
-                <div class="Estrella-set-field">
-                  <label>模型价格（美元 / 百万 token，可自己改）</label>
-                  <div class="xsj-price-head"><span>模型</span><span>输入</span><span>缓存</span><span>输出</span></div>
-                  <div id="PR-rows"></div>
-                  <div class="xsj-price-row"><span class="xsj-price-name">画图（每张）</span><input type="number" id="PR-draw" min="0" step="0.001" placeholder="不填就不计价" inputmode="decimal" /></div>
-                  <div class="hint">格子留空就用内置价格（灰字是当前内置价）：Argon / Carbon 现在 $2 / $0.1 / $10，2026 年 12 月 1 日起自动涨到 $4 / $0.2 / $20；Neon $3 / $0.15 / $15；DeepSeek 和没单独定价的模型默认按 Argon 价估算，你用的接口价格不一样就在这里改。填了点保存，账单按新价格把能重算的旧账一起重算。价格只存在这台设备的浏览器里。</div>
-                </div>
-                <div class="Estrella-set-field">
-                  <label>记忆库</label>
-                  <div class="Estrella-toggle-row">
-                    <span class="Estrella-toggle-label">让 TA 看到记忆库</span>
-                    <button type="button" class="Estrella-switch" id="P-memory-toggle" role="switch" aria-checked="true" aria-label="让 TA 看到记忆库"><span class="Estrella-switch-knob"></span></button>
+                  <div class="Estrella-set-field">
+                    <label for="P-apikey">API Key</label>
+                    <input type="password" id="P-apikey" placeholder="粘贴你的 API Key" autocomplete="off" spellcheck="false" />
+                    <div class="hint" id="P-apikey-hint">聊天时手机直连谷歌，需要挂梯子。</div>
                   </div>
-                  <div class="hint">开着时，TA 能看到「其他备忘」里的内容，聊天时觉得有值得记住的事，会悄悄记到备忘最下面；关着时 TA 看不到备忘，也不会往里加新的。</div>
-                </div>
-                <div class="Estrella-set-field">
-                  <label for="P-charname">TA 的名字（手机主人）</label>
-                  <input type="text" id="P-charname" autocomplete="off" />
-                </div>
-                <div class="Estrella-set-field">
-                  <label for="P-username">你的名字</label>
-                  <input type="text" id="P-username" autocomplete="off" />
-                </div>
-                <div class="Estrella-set-field">
-                  <label>我的头像</label>
-                  <div class="Estrella-avatar-pick">
-                    <span class="Estrella-avatar-circle" id="E-my-avatar-preview">雪</span>
-                    <button type="button" class="Estrella-set-btn ghost" id="B-myavatar">更换我的头像</button>
+                  <div class="Estrella-set-field">
+                    <label for="P-model-preset">模型</label>
+                    <select id="P-model-preset">
+                      <option value="gemini-4-argon">gemini-4-argon</option>
+                      <option value="gemini-4-neon">gemini-4-neon</option>
+                      <option value="gemini-4-carbon">gemini-4-carbon</option>
+                      <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                      <option value="custom">自定义模型名…</option>
+                    </select>
                   </div>
-                  <div class="hint">聊天里点你自己的头像也能换。头像、壁纸、照片都会保存在这台设备的浏览器里，下次打开还在。</div>
-                </div>
-                <div class="Estrella-set-field">
-                  <label>桌面壁纸</label>
-                  <div class="Estrella-avatar-pick">
-                    <button type="button" class="Estrella-set-btn ghost" id="B-bg">更换壁纸</button>
+                  <div class="Estrella-set-field" id="PF-model-custom" hidden>
+                    <label for="P-model">自定义模型名</label>
+                    <input type="text" id="P-model" placeholder="填 API 里能看到的模型 ID" spellcheck="false" />
                   </div>
-                  <div class="hint">换一张图当整个桌面的底图。</div>
-                </div>
+                </section>
+
+                <section class="Estrella-set-group" aria-label="聊天">
+                  <h3 class="Estrella-set-group-title">聊天 <span class="sub">TA 能做的事</span></h3>
+                  <div class="Estrella-set-field">
+                    <label>联网搜索</label>
+                    <div class="Estrella-toggle-row">
+                      <span class="Estrella-toggle-label">允许 TA 联网搜索</span>
+                      <button type="button" class="Estrella-switch" id="P-search-toggle" role="switch" aria-checked="true" aria-label="允许 TA 联网搜索"><span class="Estrella-switch-knob"></span></button>
+                    </div>
+                    <div class="hint">开着时，TA 觉得需要查最新消息会自己联网搜（谷歌官方搜索，每月前 5000 次免费）；搜了什么、来源是哪些网页会单独记到足迹页，不会出现在聊天里。只在 Gemini 接口下能用。</div>
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label>画图</label>
+                    <div class="Estrella-toggle-row">
+                      <span class="Estrella-toggle-label">让 TA 能画图</span>
+                      <button type="button" class="Estrella-switch" id="P-draw-toggle" role="switch" aria-checked="true" aria-label="让 TA 能画图"><span class="Estrella-switch-knob"></span></button>
+                    </div>
+                    <div class="hint">开着时，你在聊天里让 TA 画点什么，或者点输入栏「＋」里的画图，TA 就会把画好的图直接发到聊天里，也会存进相册。画图只在 Gemini 接口下能用，和聊天共用同一个 Key。</div>
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label>记忆库</label>
+                    <div class="Estrella-toggle-row">
+                      <span class="Estrella-toggle-label">让 TA 看到记忆库</span>
+                      <button type="button" class="Estrella-switch" id="P-memory-toggle" role="switch" aria-checked="true" aria-label="让 TA 看到记忆库"><span class="Estrella-switch-knob"></span></button>
+                    </div>
+                    <div class="hint">开着时，TA 能看到「其他备忘」里的内容，聊天时觉得有值得记住的事，会悄悄记到备忘最下面；关着时 TA 看不到备忘，也不会往里加新的。</div>
+                  </div>
+                </section>
+
+                <section class="Estrella-set-group" aria-label="资料与外观">
+                  <h3 class="Estrella-set-group-title">资料与外观 <span class="sub">名字、头像与壁纸</span></h3>
+                  <div class="Estrella-set-field">
+                    <label for="P-charname">TA 的名字（手机主人）</label>
+                    <input type="text" id="P-charname" autocomplete="off" />
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label for="P-username">你的名字</label>
+                    <input type="text" id="P-username" autocomplete="off" />
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label>我的头像</label>
+                    <div class="Estrella-avatar-pick">
+                      <span class="Estrella-avatar-circle" id="E-my-avatar-preview">雪</span>
+                      <button type="button" class="Estrella-set-btn ghost" id="B-myavatar">更换我的头像</button>
+                    </div>
+                    <div class="hint">聊天里点你自己的头像也能换。头像、壁纸、照片都会保存在这台设备的浏览器里，下次打开还在。</div>
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label>桌面壁纸</label>
+                    <div class="Estrella-avatar-pick">
+                      <button type="button" class="Estrella-set-btn ghost" id="B-bg">更换壁纸</button>
+                    </div>
+                    <div class="hint">换一张图当整个桌面的底图。</div>
+                  </div>
+                </section>
+
+                <details class="Estrella-set-advanced" id="E-set-advanced">
+                  <summary><span>高级设置 <span class="sub">不常改的都在这里</span></span><span class="chev" aria-hidden="true">▾</span></summary>
+                  <div class="Estrella-set-advanced-body">
+                    <div class="Estrella-set-field">
+                      <label for="P-thinking">思考强度</label>
+                      <select id="P-thinking">
+                        <option value="LOW">低</option>
+                        <option value="MEDIUM">中</option>
+                        <option value="HIGH">高</option>
+                      </select>
+                      <div class="hint">低最省钱。思考强度只对 Gemini 接口生效，其他接口会忽略。</div>
+                    </div>
+                    <div class="Estrella-set-field">
+                      <label for="P-drawmodel">画图模型</label>
+                      <input type="text" id="P-drawmodel" placeholder="gemini-2.5-flash-image" spellcheck="false" />
+                      <div class="hint">默认 gemini-2.5-flash-image（谷歌的画图模型），也可以填 imagen 开头的模型名。画图走这个模型自己的计费，和聊天分开算，会计入你谷歌账号的 API 用量。</div>
+                    </div>
+                    <div class="Estrella-set-field">
+                      <label>模型价格（美元 / 百万 token，可自己改）</label>
+                      <div class="xsj-price-head"><span>模型</span><span>输入</span><span>缓存</span><span>输出</span></div>
+                      <div id="PR-rows"></div>
+                      <div class="xsj-price-row"><span class="xsj-price-name">画图（每张）</span><input type="number" id="PR-draw" min="0" step="0.001" placeholder="不填就不计价" inputmode="decimal" /></div>
+                      <div class="hint">格子留空就用内置价格（灰字是当前内置价）：Argon / Carbon 现在 $2 / $0.1 / $10，2026 年 12 月 1 日起自动涨到 $4 / $0.2 / $20；Neon $3 / $0.15 / $15；DeepSeek 和没单独定价的模型默认按 Argon 价估算，你用的接口价格不一样就在这里改。填了点保存，账单按新价格把能重算的旧账一起重算。价格只存在这台设备的浏览器里。</div>
+                    </div>
+                    <div class="Estrella-set-field">
+                      <label>上下文压缩 · 前情提要</label>
+                      <div class="Estrella-summary-status" id="P-summary-status"></div>
+                    </div>
+                    <div class="Estrella-set-actions">
+                      <button type="button" class="Estrella-set-btn ghost" id="B-prefresh">让 TA 更新手机</button>
+                    </div>
+                    <div style="font:11px/1.6 sans-serif; color:rgba(90,158,142,0.55); margin-top:6px;">点一下，TA 会把整部手机的内容重新生成一遍。</div>
+                  </div>
+                </details>
+
                 <div class="Estrella-set-actions">
                   <button type="button" class="Estrella-set-btn" id="B-psave">保存设置</button>
                   <button type="button" class="Estrella-set-btn ghost" id="B-ptest">测试连接</button>
                 </div>
                 <div class="Estrella-set-status" id="P-set-status" role="status"></div>
-                <div class="Estrella-set-field">
-                  <label>上下文压缩 · 前情提要</label>
-                  <div class="Estrella-summary-status" id="P-summary-status"></div>
-                </div>
-                <div class="Estrella-set-actions">
-                  <button type="button" class="Estrella-set-btn ghost" id="B-prefresh">让 TA 更新手机</button>
-                </div>
-                <div style="font:11px/1.6 sans-serif; color:rgba(90,158,142,0.55); margin-top:6px;">点一下，TA 会把整部手机的内容重新生成一遍。</div>
               </div>
             </div>
           </div>
