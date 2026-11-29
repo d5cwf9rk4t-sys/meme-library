@@ -197,6 +197,21 @@
       .Estrella-set-status { font: 12px/1.7 sans-serif; margin-top: 10px; min-height: 20px; color: rgba(90, 158, 142, 0.7); white-space: pre-wrap; word-break: break-word; }
       .Estrella-set-status.ok { color: var(--Estrella-glacier); }
       .Estrella-set-status.err { color: #b3543f; }
+      .Estrella-backup-confirm {
+        margin-top: 12px; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(179, 84, 63, 0.35);
+        border-radius: 10px; padding: 10px 12px;
+      }
+      .Estrella-backup-confirm .warn { font: 12.5px/1.7 sans-serif; color: #8a4a38; white-space: pre-wrap; word-break: break-word; }
+      .Estrella-backup-confirm .Estrella-set-actions { margin-top: 10px; }
+      .Estrella-backup-fallback { margin-top: 12px; }
+      .Estrella-backup-fallback textarea {
+        width: 100%; border: 1px solid rgba(90, 158, 142, 0.26); border-radius: 10px;
+        background: rgba(255, 255, 255, 0.55); color: #33524a;
+        font: 11px/1.5 monospace; padding: 9px 11px; margin-top: 8px;
+        max-height: 180px; resize: vertical;
+      }
+      .Estrella-backup-fallback textarea:focus { outline: 2px solid rgba(90, 158, 142, 0.4); }
+      .Estrella-set-btn.danger { background: #b3543f; color: #fff; }
       .Estrella-summary-status {
         font: 12px/1.7 sans-serif; color: rgba(90, 158, 142, 0.78);
         background: rgba(255, 255, 255, 0.45); border: 1px solid rgba(90, 158, 142, 0.18);
@@ -1045,6 +1060,40 @@
                       <button type="button" class="Estrella-set-btn ghost" id="B-bg">更换壁纸</button>
                     </div>
                     <div class="hint">换一张图当整个桌面的底图。</div>
+                  </div>
+                </section>
+
+                <section class="Estrella-set-group" aria-label="备份">
+                  <h3 class="Estrella-set-group-title">备份 <span class="sub">导出 / 导入，记录不怕丢</span></h3>
+                  <div class="Estrella-set-field">
+                    <div class="hint" style="margin-top:0;">导出的备份文件里装着：全部聊天记录（连照片和 TA 画的图）、人设、记忆库、消费账本、搜索记录、行动日志、壁纸头像，还有除 Key 以外的设置。点「导出备份」会弹出系统的保存 / 分享面板，选存到「文件」或发给自己留着；哪天记录没了，导回来就跟没丢过一样。备份里不含 API Key，恢复后把 Key 重新粘一次就行。</div>
+                    <div class="Estrella-set-actions">
+                      <button type="button" class="Estrella-set-btn ghost" id="B-export">导出备份</button>
+                      <button type="button" class="Estrella-set-btn ghost" id="B-import">导入备份</button>
+                    </div>
+                    <input type="file" id="F-import" accept=".json,application/json" hidden />
+                    <div class="Estrella-backup-fallback" id="E-backup-fallback" hidden>
+                      <div class="hint" style="margin-top:0;">没弹出保存面板的话，用这一条：点「复制备份内容」，把备份存进备忘录或任意文件里；恢复时点「粘贴导入」，把内容粘回来就行。</div>
+                      <div class="Estrella-set-actions">
+                        <button type="button" class="Estrella-set-btn ghost" id="B-copy-backup">复制备份内容</button>
+                        <button type="button" class="Estrella-set-btn ghost" id="B-paste-import">粘贴导入</button>
+                      </div>
+                      <div id="E-paste-box" hidden>
+                        <textarea id="T-paste-backup" rows="5" placeholder="把备份内容粘贴到这里" aria-label="粘贴备份内容"></textarea>
+                        <div class="Estrella-set-actions">
+                          <button type="button" class="Estrella-set-btn" id="B-paste-go">读取这份备份</button>
+                          <button type="button" class="Estrella-set-btn ghost" id="B-paste-cancel">取消</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="Estrella-backup-confirm" id="E-import-confirm" hidden>
+                      <div class="warn" id="E-import-confirm-text"></div>
+                      <div class="Estrella-set-actions">
+                        <button type="button" class="Estrella-set-btn danger" id="B-import-yes">确认导入，覆盖现在的数据</button>
+                        <button type="button" class="Estrella-set-btn ghost" id="B-import-no">取消</button>
+                      </div>
+                    </div>
+                    <div class="Estrella-set-status" id="P-backup-status" role="status"></div>
                   </div>
                 </section>
 
@@ -3619,6 +3668,283 @@ state.busy = false;
 $('B-prefresh').disabled = false;
 }
 });
+/* ================= 备份（设置页「备份」一节：导出 / 导入） =================
+   导出把手机里的真数据打包成一个 JSON 文件下载：聊天记录（含照片与 TA 画的图）、
+   前情提要、人设、记忆库、消费账本、搜索记录、行动日志、壁纸与头像、以及除 API Key
+   以外的连接设置与三个开关。Key 不进备份文件（明文躺在文件里不安全），导入后 Key
+   保持手机里现有的不动，恢复时重新粘一次即可。
+   导入先解析校验、把内容摘要摆出来让她确认，点了「确认导入」才整份覆盖并逐项落盘，
+   取消就什么都不动。 */
+var BACKUP_APP = 'xiaoshouji-backup';
+function setBackupStatus(msg, kind) {
+var el = $('P-backup-status');
+if (!el) return;
+el.textContent = msg || '';
+el.className = 'Estrella-set-status' + (kind? ' ' + kind: '');
+}
+function buildBackup() {
+return {
+app: BACKUP_APP,
+version: 1,
+exportedAt: Date.now(),
+chat: state.chat,
+summary: { text: ctxSummary.text, covered: ctxSummary.covered, updatedAt: ctxSummary.updatedAt },
+persona: { charName: pers.charName, userName: pers.userName, persona: pers.persona },
+conn: { provider: conn.provider, baseUrl: conn.baseUrl, model: conn.model, thinking: conn.thinking, drawModel: conn.drawModel },
+toggles: { webSearch: webSearchEnabled, draw: drawEnabled, memory: memoryEnabled },
+memory: extraMemos.slice(),
+spending: spendingRecords.slice(),
+searchLog: searchLog.slice(),
+activityLog: activityLog.slice(),
+images: { bg: state.images.bg, photo: state.images.photo, avatar: state.images.avatar, myAvatar: state.images.myAvatar }
+};
+}
+function backupFileName() {
+var d = new Date();
+function p(n) { return String(n).padStart(2, '0'); }
+return '小手机备份-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+}
+/* 交付方式（实测教训）：这页跑在 App 的内嵌浏览器里，程序模拟点击 <a download>
+   下载 Blob 会被静默吞掉——状态写了「已导出」却没有任何文件落地。所以优先走
+   navigator.share 带文件（弹出系统分享面板，可存到「文件」/ 发给自己），不支持
+   分享文件时才回退 Blob 下载；同时把「复制备份内容 / 粘贴导入」这条通道亮出来，
+   哪条路都走不通时复制粘贴也保证能把备份带出去、带回来。 */
+function backupCountsText(data) {
+return '聊天 ' + data.chat.length + ' 条、记忆 ' + data.memory.length + ' 条、账本 ' + data.spending.length + ' 笔';
+}
+function showBackupFallback() {
+var box = $('E-backup-fallback');
+if (box) box.hidden = false;
+}
+function downloadBackupBlob(text) {
+var blob = new Blob([text], { type: 'application/json' });
+var url = URL.createObjectURL(blob);
+var a = document.createElement('a');
+a.href = url;
+a.download = backupFileName();
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+var exportBtn = $('B-export');
+if (exportBtn) exportBtn.addEventListener('click', function () {
+var data, text;
+try {
+data = buildBackup();
+text = JSON.stringify(data);
+} catch (e) {
+setBackupStatus('导出失败了，再点一次试试。', 'err');
+return;
+}
+showBackupFallback();
+var counts = backupCountsText(data);
+var file = null;
+try { file = new File([text], backupFileName(), { type: 'application/json' }); } catch (e) { file = null; }
+if (file && navigator.canShare && navigator.share) {
+var can = false;
+try { can = navigator.canShare({ files: [file] }); } catch (e) { can = false; }
+if (can) {
+setBackupStatus('备份已生成（' + counts + '），在弹出的面板里选「存储到文件」或发给自己保存。', '');
+navigator.share({ files: [file], title: backupFileName() }).then(function () {
+setBackupStatus('备份已通过分享面板送出：' + counts + '。确认文件存好了就行。', 'ok');
+}, function (err) {
+if (err && err.name === 'AbortError') {
+setBackupStatus('刚才取消了分享，备份没送出去。重新点导出，或用下面「复制备份内容」存到备忘录里。', '');
+} else {
+try { downloadBackupBlob(text); } catch (e2) {}
+setBackupStatus('分享没走通，已改走下载：' + counts + '。要是没看到下载的文件，用下面「复制备份内容」存到备忘录里。', '');
+}
+});
+return;
+}
+}
+try { downloadBackupBlob(text); } catch (e) {}
+setBackupStatus('备份已生成：' + counts + '。要是没看到下载的文件，用下面「复制备份内容」存到备忘录里。', 'ok');
+});
+/* 兜底通道一：复制备份内容（点时现生成，保证是最新的） */
+var copyBackupBtn = $('B-copy-backup');
+if (copyBackupBtn) copyBackupBtn.addEventListener('click', function () {
+var data, text;
+try {
+data = buildBackup();
+text = JSON.stringify(data);
+} catch (e) {
+setBackupStatus('生成备份失败了，再点一次试试。', 'err');
+return;
+}
+function copied() { setBackupStatus('备份内容已复制：' + backupCountsText(data) + '。粘贴到备忘录或文件里存好，别只留在剪贴板里。', 'ok'); }
+function copyFailed() { setBackupStatus('自动复制没成功。再点一次「复制备份内容」试试，或点上面的「导出备份」走系统分享面板。', 'err'); }
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(copied, function () {
+if (!legacyCopy(text)) copyFailed(); else copied();
+});
+} else if (legacyCopy(text)) {
+copied();
+} else {
+copyFailed();
+}
+});
+function legacyCopy(text) {
+try {
+var ta = document.createElement('textarea');
+ta.value = text;
+ta.setAttribute('readonly', '');
+ta.style.position = 'fixed';
+ta.style.opacity = '0';
+document.body.appendChild(ta);
+ta.select();
+ta.setSelectionRange(0, text.length);
+var ok = false;
+try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+ta.remove();
+return ok;
+} catch (e) { return false; }
+}
+/* 兜底通道二：粘贴导入（粘进来的文本走与选文件完全相同的校验与确认） */
+var pasteImportBtn = $('B-paste-import');
+if (pasteImportBtn) pasteImportBtn.addEventListener('click', function () {
+var box = $('E-paste-box');
+if (box) { box.hidden = false; var ta = $('T-paste-backup'); if (ta) ta.focus(); }
+});
+var pasteCancelBtn = $('B-paste-cancel');
+if (pasteCancelBtn) pasteCancelBtn.addEventListener('click', function () {
+var box = $('E-paste-box');
+if (box) box.hidden = true;
+var ta = $('T-paste-backup');
+if (ta) ta.value = '';
+});
+var pasteGoBtn = $('B-paste-go');
+if (pasteGoBtn) pasteGoBtn.addEventListener('click', function () {
+var ta = $('T-paste-backup');
+var text = ta? ta.value.trim(): '';
+if (!text) { setBackupStatus('先把备份内容粘到输入框里，再点读取。', 'err'); return; }
+acceptBackupText(text);
+});
+/* 导入：校验与过滤口径跟各数据自己的读取逻辑保持一致，坏条目直接跳过 */
+function validBackupSpending(arr) {
+if (!Array.isArray(arr)) return [];
+return arr.filter(function (r) {
+return r && typeof r.name === 'string' && r.name.trim() && typeof r.amount === 'number' && isFinite(r.amount) && r.amount > 0 && typeof r.ts === 'number' && isFinite(r.ts);
+}).map(function (r) {
+return { id: (typeof r.id === 'string' && r.id)? r.id: ('s' + r.ts + '-' + Math.floor(Math.random() * 1e6)), name: r.name.trim(), amount: Math.round(r.amount * 100) / 100, ts: r.ts };
+});
+}
+function validBackupSearchLog(arr) {
+if (!Array.isArray(arr)) return [];
+return arr.filter(function (en) { return en && typeof en.t === 'number' && isFinite(en.t); }).map(function (en) {
+return {
+t: en.t,
+q: Array.isArray(en.q)? en.q.filter(function (x) { return typeof x === 'string' && x; }): [],
+src: Array.isArray(en.src)? en.src.filter(function (x) { return x && typeof x.uri === 'string' && x.uri; }).map(function (x) { return { title: (typeof x.title === 'string' && x.title)? x.title: x.uri, uri: x.uri }; }): []
+};
+}).slice(0, 100);
+}
+function validBackupActivityLog(arr) {
+if (!Array.isArray(arr)) return [];
+return arr.filter(function (en) { return en && typeof en.t === 'number' && isFinite(en.t) && typeof en.text === 'string' && en.text.trim(); })
+.map(function (en) { return { t: en.t, text: en.text.trim() }; }).slice(0, 100);
+}
+var pendingBackup = null;
+function hideImportConfirm() {
+pendingBackup = null;
+var box = $('E-import-confirm');
+if (box) box.hidden = true;
+}
+var importBtn = $('B-import');
+var importFile = $('F-import');
+if (importBtn && importFile) importBtn.addEventListener('click', function () { importFile.click(); });
+/* 备份文本入口（选文件与粘贴导入共用）：解析校验 → 摆出摘要 → 等她确认 */
+function acceptBackupText(text) {
+var data = null;
+try { data = JSON.parse(String(text || '')); } catch (e) { data = null; }
+if (!data || data.app !== BACKUP_APP || !Array.isArray(data.chat)) {
+hideImportConfirm();
+setBackupStatus('这不是小手机的备份，没导进来，手机里的数据没动。', 'err');
+return;
+}
+pendingBackup = data;
+var when = data.exportedAt? new Date(data.exportedAt): null;
+var whenText = when && isFinite(when.getTime())? (when.getFullYear() + '年' + (when.getMonth() + 1) + '月' + when.getDate() + '日 ' + String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0')): '时间不详';
+$('E-import-confirm-text').textContent = '这份备份是 ' + whenText + ' 导出的，里面有：聊天 ' + filterChat(data.chat).length + ' 条、记忆 ' + (Array.isArray(data.memory)? data.memory.length: 0) + ' 条、账本 ' + (Array.isArray(data.spending)? data.spending.length: 0) + ' 笔、搜索记录 ' + (Array.isArray(data.searchLog)? data.searchLog.length: 0) + ' 条。\n导入会覆盖手机里现在的数据（API Key 不受影响），确定要导吗？';
+$('E-import-confirm').hidden = false;
+setBackupStatus('', '');
+}
+if (importFile) importFile.addEventListener('change', function () {
+var file = importFile.files && importFile.files[0];
+importFile.value = '';
+if (!file) return;
+var reader = new FileReader();
+reader.onload = function () { acceptBackupText(String(reader.result || '')); };
+reader.onerror = function () { setBackupStatus('文件没读出来，再选一次试试。', 'err'); };
+reader.readAsText(file);
+});
+var importNoBtn = $('B-import-no');
+if (importNoBtn) importNoBtn.addEventListener('click', function () {
+hideImportConfirm();
+setBackupStatus('已取消，手机里的数据没动。', '');
+});
+var importYesBtn = $('B-import-yes');
+if (importYesBtn) importYesBtn.addEventListener('click', function () {
+var data = pendingBackup;
+if (!data) return;
+hideImportConfirm();
+/* 聊天 + 前情提要（提要的覆盖条数不能超过新聊天长度，超了就作废重来） */
+state.chat = filterChat(data.chat);
+var sum = (data.summary && typeof data.summary === 'object')? data.summary: {};
+ctxSummary.text = typeof sum.text === 'string'? sum.text: '';
+ctxSummary.covered = (typeof sum.covered === 'number' && sum.covered > 0)? Math.floor(sum.covered): 0;
+ctxSummary.updatedAt = typeof sum.updatedAt === 'number'? sum.updatedAt: 0;
+if (!ctxSummary.text || ctxSummary.covered > state.chat.length) { ctxSummary.text = ''; ctxSummary.covered = 0; ctxSummary.updatedAt = 0; }
+persistSummary();
+try { localStorage.setItem(CHAT_RESET_KEY, '1'); } catch (e) {}
+persistChat();
+/* 人设与名字 */
+if (data.persona && typeof data.persona === 'object') {
+if (typeof data.persona.charName === 'string' && data.persona.charName) pers.charName = data.persona.charName;
+if (typeof data.persona.userName === 'string' && data.persona.userName) pers.userName = data.persona.userName;
+if (typeof data.persona.persona === 'string') pers.persona = data.persona.persona;
+persistPers();
+}
+state.directInfo = { charName: pers.charName, userName: pers.userName };
+/* 连接设置：只覆盖除 Key 以外的字段，Key 保持手机里现有的 */
+if (data.conn && typeof data.conn === 'object') {
+['provider', 'baseUrl', 'model', 'thinking', 'drawModel'].forEach(function (k) {
+if (typeof data.conn[k] === 'string' && data.conn[k]) conn[k] = data.conn[k];
+});
+persistConn();
+}
+/* 三个开关 */
+if (data.toggles && typeof data.toggles === 'object') {
+if (typeof data.toggles.webSearch === 'boolean') { webSearchEnabled = data.toggles.webSearch; persistWebSearchEnabled(); }
+if (typeof data.toggles.draw === 'boolean') { drawEnabled = data.toggles.draw; persistDrawEnabled(); }
+if (typeof data.toggles.memory === 'boolean') { memoryEnabled = data.toggles.memory; persistMemoryEnabled(); }
+}
+/* 记忆库、账本、搜索记录、行动日志 */
+extraMemos = Array.isArray(data.memory)? data.memory.filter(function (x) { return typeof x === 'string' && x.trim(); }).map(function (x) { return x.trim(); }): [];
+persistExtraMemos();
+spendingRecords = validBackupSpending(data.spending);
+persistSpending();
+searchLog = validBackupSearchLog(data.searchLog);
+persistSearchLog();
+activityLog = validBackupActivityLog(data.activityLog);
+persistActivityLog();
+/* 壁纸与头像 */
+state.images = pickImages(data.images);
+persistImages();
+/* 全部补渲染：设置表单、桌面各页、聊天 */
+syncSettingsForm();
+applyBg();
+applyPhoto();
+renderPhone();
+renderSpending();
+renderSearchHistory();
+renderActivityLog();
+if (typeof renderCalendar === 'function') renderCalendar();
+if (state.inChat) { $('Estrella-nav-title').textContent = settings().charName; renderChat(); }
+setBackupStatus('导入完成：聊天 ' + state.chat.length + ' 条、记忆 ' + extraMemos.length + ' 条、账本 ' + spendingRecords.length + ' 笔都回来了。' + (conn.apiKey? '': ' 备份里不含 API Key，想聊天的话把 Key 粘回设置里就行。'), 'ok');
+});
+
 $('P-charname').addEventListener('input', function () {
 pers.charName = $('P-charname').value;
 state.directInfo.charName = settings().charName;
