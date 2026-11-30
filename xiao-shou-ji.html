@@ -159,23 +159,25 @@
 
       /* ============ 设置页（手机内） ============ */
       .Estrella-set-intro { font-size: 12.5px; line-height: 1.9; color: rgba(90, 158, 142, 0.72); margin: 2px 0 16px; }
-      /* 设置分组：标题带一条细线，和下面字段拉开层次 */
-      .Estrella-set-group { margin-bottom: 6px; }
-      .Estrella-set-group-title { font-size: 12px; letter-spacing: 2.5px; font-weight: 600; color: var(--Estrella-glacier); margin: 20px 0 12px; padding-bottom: 7px; border-bottom: 1px solid rgba(90, 158, 142, 0.20); display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-      .Estrella-set-group:first-of-type .Estrella-set-group-title { margin-top: 2px; }
-      .Estrella-set-group-title .sub { font-size: 10.5px; letter-spacing: 0.5px; font-weight: 400; color: rgba(90, 158, 142, 0.55); font-family: sans-serif; }
-      /* 高级设置：默认合上的折叠区 */
-      .Estrella-set-advanced { border: 1px solid rgba(90, 158, 142, 0.24); border-radius: 12px; background: rgba(255, 255, 255, 0.38); margin: 22px 0 4px; overflow: hidden; }
-      .Estrella-set-advanced > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; min-height: 44px; font-size: 12px; letter-spacing: 2.5px; font-weight: 600; color: var(--Estrella-glacier); user-select: none; -webkit-user-select: none; }
-      .Estrella-set-advanced > summary::-webkit-details-marker { display: none; }
-      .Estrella-set-advanced > summary .sub { font-size: 10.5px; letter-spacing: 0.5px; font-weight: 400; color: rgba(90, 158, 142, 0.55); font-family: sans-serif; }
-      .Estrella-set-advanced > summary .chev { flex: 0 0 auto; font-size: 11px; color: rgba(90, 158, 142, 0.65); transition: transform 0.2s; font-family: sans-serif; }
-      .Estrella-set-advanced[open] > summary .chev { transform: rotate(180deg); }
-      .Estrella-set-advanced > summary:active { opacity: 0.65; }
-      .Estrella-set-advanced-body { padding: 2px 13px 13px; border-top: 1px solid rgba(90, 158, 142, 0.14); }
-      .Estrella-set-advanced-body .Estrella-set-field:last-child { margin-bottom: 4px; }
-      .Estrella-set-advanced-body .Estrella-set-actions { margin-top: 12px; }
-      @media (prefers-reduced-motion: reduce) { .Estrella-set-advanced > summary .chev { transition: none; } }
+      /* 设置主页：大类列表，一行一个大类，点进去是子页（苹果设置的两级逻辑） */
+      .Estrella-set-home[hidden] { display: none; }
+      .Estrella-set-list { border: 1px solid rgba(90, 158, 142, 0.20); border-radius: 14px; background: rgba(255, 255, 255, 0.42); overflow: hidden; }
+      .Estrella-set-row { display: flex; align-items: center; gap: 10px; width: 100%; appearance: none; border: none; background: none; cursor: pointer; text-align: left; padding: 11px 14px; min-height: 54px; font: inherit; color: inherit; }
+      .Estrella-set-row + .Estrella-set-row { border-top: 1px solid rgba(90, 158, 142, 0.14); }
+      .Estrella-set-row:active { background: rgba(184, 224, 212, 0.35); }
+      .Estrella-set-row-main { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+      .Estrella-set-row-title { font-size: 14px; font-weight: 600; letter-spacing: 1.5px; color: var(--Estrella-glacier); }
+      .Estrella-set-row-sub { font: 11px/1.5 sans-serif; color: rgba(90, 158, 142, 0.55); }
+      .Estrella-set-row-chev { flex: 0 0 auto; font: 300 20px/1 sans-serif; color: rgba(90, 158, 142, 0.5); }
+      /* 设置子页：左上角返回设置主页，细项都收在子页里 */
+      .Estrella-set-sub[hidden] { display: none; }
+      @keyframes ESetSubIn { from { opacity: 0.3; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+      .Estrella-set-sub { animation: ESetSubIn 0.28s cubic-bezier(0.25, 1, 0.5, 1); }
+      .Estrella-set-sub-head { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
+      .Estrella-set-back { appearance: none; border: none; background: none; cursor: pointer; font: 500 13.5px sans-serif; color: var(--Estrella-glacier); padding: 6px 10px 6px 0; min-height: 36px; }
+      .Estrella-set-back:active { opacity: 0.6; }
+      .Estrella-set-sub-title { font-size: 15px; font-weight: 600; letter-spacing: 2px; color: var(--Estrella-glacier); margin: 0; }
+      @media (prefers-reduced-motion: reduce) { .Estrella-set-sub { animation: none; } }
       .Estrella-set-field { margin-bottom: 14px; }
       .Estrella-set-field label { display: block; font-size: 11px; letter-spacing: 1.5px; color: rgba(90, 158, 142, 0.58); margin-bottom: 6px; }
       .Estrella-set-field input, .Estrella-set-field select {
@@ -971,10 +973,47 @@
 
               <!-- 模型设置 -->
               <div class="Estrella-page-view" id="E-page-settings">
-                <p class="Estrella-set-intro">微信聊天用的就是这里的设置。填好点保存，立刻生效；Key 只保存在这台设备的浏览器里，不会上传到别处。</p>
+                <!-- 设置主页：只列大类，一行一个，点进去才是细项（苹果设置的两级逻辑） -->
+                <div class="Estrella-set-home" id="E-set-home">
+                  <p class="Estrella-set-intro">微信聊天用的就是这里的设置。点开大类改里面的细项，改完回这一页点保存，立刻生效；Key 只保存在这台设备的浏览器里，不会上传到别处。</p>
+                  <nav class="Estrella-set-list" aria-label="设置分类">
+                    <button type="button" class="Estrella-set-row" data-set-page="conn">
+                      <span class="Estrella-set-row-main"><span class="Estrella-set-row-title">连接</span><span class="Estrella-set-row-sub">接口、API Key 与模型</span></span>
+                      <span class="Estrella-set-row-chev" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="Estrella-set-row" data-set-page="chat">
+                      <span class="Estrella-set-row-main"><span class="Estrella-set-row-title">聊天</span><span class="Estrella-set-row-sub">名字、思考强度、联网搜索与记忆库</span></span>
+                      <span class="Estrella-set-row-chev" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="Estrella-set-row" data-set-page="draw">
+                      <span class="Estrella-set-row-main"><span class="Estrella-set-row-title">画图</span><span class="Estrella-set-row-sub">画图开关与画图模型</span></span>
+                      <span class="Estrella-set-row-chev" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="Estrella-set-row" data-set-page="look">
+                      <span class="Estrella-set-row-main"><span class="Estrella-set-row-title">外观</span><span class="Estrella-set-row-sub">我的头像与桌面壁纸</span></span>
+                      <span class="Estrella-set-row-chev" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="Estrella-set-row" data-set-page="backup">
+                      <span class="Estrella-set-row-main"><span class="Estrella-set-row-title">数据与备份</span><span class="Estrella-set-row-sub">导出 / 导入，记录不怕丢</span></span>
+                      <span class="Estrella-set-row-chev" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="Estrella-set-row" data-set-page="adv">
+                      <span class="Estrella-set-row-main"><span class="Estrella-set-row-title">高级</span><span class="Estrella-set-row-sub">前情提要与更新手机</span></span>
+                      <span class="Estrella-set-row-chev" aria-hidden="true">›</span>
+                    </button>
+                  </nav>
+                  <div class="Estrella-set-actions">
+                    <button type="button" class="Estrella-set-btn" id="B-psave">保存设置</button>
+                  </div>
+                  <div class="Estrella-set-status" id="P-set-status" role="status"></div>
+                </div>
 
-                <section class="Estrella-set-group" aria-label="连接">
-                  <h3 class="Estrella-set-group-title">连接 <span class="sub">Key、接口与模型</span></h3>
+                <!-- 子页：连接 -->
+                <section class="Estrella-set-sub" id="E-set-sub-conn" hidden aria-label="连接">
+                  <div class="Estrella-set-sub-head">
+                    <button type="button" class="Estrella-set-back" data-set-back>‹ 设置</button>
+                    <h3 class="Estrella-set-sub-title">连接</h3>
+                  </div>
                   <div class="Estrella-set-field">
                     <label for="P-provider">接口</label>
                     <select id="P-provider">
@@ -1006,10 +1045,35 @@
                     <label for="P-model">自定义模型名</label>
                     <input type="text" id="P-model" placeholder="填 API 里能看到的模型 ID" spellcheck="false" />
                   </div>
+                  <div class="Estrella-set-actions">
+                    <button type="button" class="Estrella-set-btn" id="B-ptest">测试连接</button>
+                  </div>
+                  <div class="Estrella-set-status E-set-mirror" role="status"></div>
                 </section>
 
-                <section class="Estrella-set-group" aria-label="聊天">
-                  <h3 class="Estrella-set-group-title">聊天 <span class="sub">TA 能做的事</span></h3>
+                <!-- 子页：聊天 -->
+                <section class="Estrella-set-sub" id="E-set-sub-chat" hidden aria-label="聊天">
+                  <div class="Estrella-set-sub-head">
+                    <button type="button" class="Estrella-set-back" data-set-back>‹ 设置</button>
+                    <h3 class="Estrella-set-sub-title">聊天</h3>
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label for="P-charname">TA 的名字（手机主人）</label>
+                    <input type="text" id="P-charname" autocomplete="off" />
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label for="P-username">你的名字</label>
+                    <input type="text" id="P-username" autocomplete="off" />
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label for="P-thinking">思考强度</label>
+                    <select id="P-thinking">
+                      <option value="LOW">低</option>
+                      <option value="MEDIUM">中</option>
+                      <option value="HIGH">高</option>
+                    </select>
+                    <div class="hint">低最省钱。思考强度只对 Gemini 接口生效，其他接口会忽略。</div>
+                  </div>
                   <div class="Estrella-set-field">
                     <label>联网搜索</label>
                     <div class="Estrella-toggle-row">
@@ -1017,6 +1081,23 @@
                       <button type="button" class="Estrella-switch" id="P-search-toggle" role="switch" aria-checked="true" aria-label="允许 TA 联网搜索"><span class="Estrella-switch-knob"></span></button>
                     </div>
                     <div class="hint">开着时，TA 觉得需要查最新消息会自己联网搜（谷歌官方搜索，每月前 5000 次免费）；搜了什么、来源是哪些网页会单独记到历史页，不会出现在聊天里。只在 Gemini 接口下能用。</div>
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label>记忆库</label>
+                    <div class="Estrella-toggle-row">
+                      <span class="Estrella-toggle-label">让 TA 看到记忆库</span>
+                      <button type="button" class="Estrella-switch" id="P-memory-toggle" role="switch" aria-checked="true" aria-label="让 TA 看到记忆库"><span class="Estrella-switch-knob"></span></button>
+                    </div>
+                    <div class="hint">开着时，TA 能看到「其他备忘」里的内容，聊天时觉得有值得记住的事，会悄悄记到备忘最下面；记错、过期或者没用的，TA 也会自己删掉。关着时 TA 看不到备忘，也不会往里加新的、删旧的。</div>
+                  </div>
+                  <div class="Estrella-set-status E-set-mirror" role="status"></div>
+                </section>
+
+                <!-- 子页：画图 -->
+                <section class="Estrella-set-sub" id="E-set-sub-draw" hidden aria-label="画图">
+                  <div class="Estrella-set-sub-head">
+                    <button type="button" class="Estrella-set-back" data-set-back>‹ 设置</button>
+                    <h3 class="Estrella-set-sub-title">画图</h3>
                   </div>
                   <div class="Estrella-set-field">
                     <label>画图</label>
@@ -1027,24 +1108,25 @@
                     <div class="hint">开着时，你在聊天里让 TA 画点什么，或者点输入栏「＋」里的画图，TA 就会把画好的图直接发到聊天里，也会存进相册。画图只在 Gemini 接口下能用，和聊天共用同一个 Key。</div>
                   </div>
                   <div class="Estrella-set-field">
-                    <label>记忆库</label>
-                    <div class="Estrella-toggle-row">
-                      <span class="Estrella-toggle-label">让 TA 看到记忆库</span>
-                      <button type="button" class="Estrella-switch" id="P-memory-toggle" role="switch" aria-checked="true" aria-label="让 TA 看到记忆库"><span class="Estrella-switch-knob"></span></button>
-                    </div>
-                    <div class="hint">开着时，TA 能看到「其他备忘」里的内容，聊天时觉得有值得记住的事，会悄悄记到备忘最下面；记错、过期或者没用的，TA 也会自己删掉。关着时 TA 看不到备忘，也不会往里加新的、删旧的。</div>
+                    <label for="P-drawmodel">画图模型</label>
+                    <input type="text" id="P-drawmodel" placeholder="gemini-2.5-flash-image" spellcheck="false" />
+                    <div class="hint">默认 gemini-2.5-flash-image（谷歌的画图模型），也可以填 imagen 开头的模型名。画图走这个模型自己的计费，和聊天分开算，会计入你谷歌账号的 API 用量。</div>
                   </div>
+                    <div class="Estrella-set-field">
+                      <label>模型价格（美元 / 百万 token，可自己改）</label>
+                      <div class="xsj-price-head"><span>模型</span><span>输入</span><span>缓存</span><span>输出</span></div>
+                      <div id="PR-rows"></div>
+                      <div class="xsj-price-row"><span class="xsj-price-name">画图（每张）</span><input type="number" id="PR-draw" min="0" step="0.001" placeholder="不填就不计价" inputmode="decimal" /></div>
+                      <div class="hint">格子留空就用内置价格（灰字是当前内置价）：Argon / Carbon 现在 $2 / $0.1 / $10，2026 年 12 月 1 日起自动涨到 $4 / $0.2 / $20；Neon $3 / $0.15 / $15；DeepSeek 已有内置价（输入 $0.28 / 缓存 $0.028 / 输出 $0.42）；没单独定价的模型默认按 Argon 价估算，你用的接口价格不一样就在这里改。填了点保存，账单按新价格把能重算的旧账一起重算。价格只存在这台设备的浏览器里。</div>
+                    </div>
+                  <div class="Estrella-set-status E-set-mirror" role="status"></div>
                 </section>
 
-                <section class="Estrella-set-group" aria-label="资料与外观">
-                  <h3 class="Estrella-set-group-title">资料与外观 <span class="sub">名字、头像与壁纸</span></h3>
-                  <div class="Estrella-set-field">
-                    <label for="P-charname">TA 的名字（手机主人）</label>
-                    <input type="text" id="P-charname" autocomplete="off" />
-                  </div>
-                  <div class="Estrella-set-field">
-                    <label for="P-username">你的名字</label>
-                    <input type="text" id="P-username" autocomplete="off" />
+                <!-- 子页：外观 -->
+                <section class="Estrella-set-sub" id="E-set-sub-look" hidden aria-label="外观">
+                  <div class="Estrella-set-sub-head">
+                    <button type="button" class="Estrella-set-back" data-set-back>‹ 设置</button>
+                    <h3 class="Estrella-set-sub-title">外观</h3>
                   </div>
                   <div class="Estrella-set-field">
                     <label>我的头像</label>
@@ -1063,8 +1145,12 @@
                   </div>
                 </section>
 
-                <section class="Estrella-set-group" aria-label="备份">
-                  <h3 class="Estrella-set-group-title">备份 <span class="sub">导出 / 导入，记录不怕丢</span></h3>
+                <!-- 子页：数据与备份 -->
+                <section class="Estrella-set-sub" id="E-set-sub-backup" hidden aria-label="数据与备份">
+                  <div class="Estrella-set-sub-head">
+                    <button type="button" class="Estrella-set-back" data-set-back>‹ 设置</button>
+                    <h3 class="Estrella-set-sub-title">数据与备份</h3>
+                  </div>
                   <div class="Estrella-set-field">
                     <div class="hint" style="margin-top:0;">导出的备份文件里装着：全部聊天记录（连照片和 TA 画的图）、人设、记忆库、消费账本、搜索记录、行动日志、壁纸头像，还有除 Key 以外的设置。点「导出备份」会弹出系统的保存 / 分享面板，选存到「文件」或发给自己留着；哪天记录没了，导回来就跟没丢过一样。备份里不含 API Key，恢复后把 Key 重新粘一次就行。</div>
                     <div class="Estrella-set-actions">
@@ -1097,46 +1183,22 @@
                   </div>
                 </section>
 
-                <details class="Estrella-set-advanced" id="E-set-advanced">
-                  <summary><span>高级设置 <span class="sub">不常改的都在这里</span></span><span class="chev" aria-hidden="true">▾</span></summary>
-                  <div class="Estrella-set-advanced-body">
-                    <div class="Estrella-set-field">
-                      <label for="P-thinking">思考强度</label>
-                      <select id="P-thinking">
-                        <option value="LOW">低</option>
-                        <option value="MEDIUM">中</option>
-                        <option value="HIGH">高</option>
-                      </select>
-                      <div class="hint">低最省钱。思考强度只对 Gemini 接口生效，其他接口会忽略。</div>
-                    </div>
-                    <div class="Estrella-set-field">
-                      <label for="P-drawmodel">画图模型</label>
-                      <input type="text" id="P-drawmodel" placeholder="gemini-2.5-flash-image" spellcheck="false" />
-                      <div class="hint">默认 gemini-2.5-flash-image（谷歌的画图模型），也可以填 imagen 开头的模型名。画图走这个模型自己的计费，和聊天分开算，会计入你谷歌账号的 API 用量。</div>
-                    </div>
-                    <div class="Estrella-set-field">
-                      <label>模型价格（美元 / 百万 token，可自己改）</label>
-                      <div class="xsj-price-head"><span>模型</span><span>输入</span><span>缓存</span><span>输出</span></div>
-                      <div id="PR-rows"></div>
-                      <div class="xsj-price-row"><span class="xsj-price-name">画图（每张）</span><input type="number" id="PR-draw" min="0" step="0.001" placeholder="不填就不计价" inputmode="decimal" /></div>
-                      <div class="hint">格子留空就用内置价格（灰字是当前内置价）：Argon / Carbon 现在 $2 / $0.1 / $10，2026 年 12 月 1 日起自动涨到 $4 / $0.2 / $20；Neon $3 / $0.15 / $15；DeepSeek 已有内置价（输入 $0.28 / 缓存 $0.028 / 输出 $0.42）；没单独定价的模型默认按 Argon 价估算，你用的接口价格不一样就在这里改。填了点保存，账单按新价格把能重算的旧账一起重算。价格只存在这台设备的浏览器里。</div>
-                    </div>
-                    <div class="Estrella-set-field">
-                      <label>上下文压缩 · 前情提要</label>
-                      <div class="Estrella-summary-status" id="P-summary-status"></div>
-                    </div>
-                    <div class="Estrella-set-actions">
-                      <button type="button" class="Estrella-set-btn ghost" id="B-prefresh">让 TA 更新手机</button>
-                    </div>
-                    <div style="font:11px/1.6 sans-serif; color:rgba(90,158,142,0.55); margin-top:6px;">点一下，TA 会把整部手机的内容重新生成一遍。</div>
+                <!-- 子页：高级 -->
+                <section class="Estrella-set-sub" id="E-set-sub-adv" hidden aria-label="高级">
+                  <div class="Estrella-set-sub-head">
+                    <button type="button" class="Estrella-set-back" data-set-back>‹ 设置</button>
+                    <h3 class="Estrella-set-sub-title">高级</h3>
                   </div>
-                </details>
-
-                <div class="Estrella-set-actions">
-                  <button type="button" class="Estrella-set-btn" id="B-psave">保存设置</button>
-                  <button type="button" class="Estrella-set-btn ghost" id="B-ptest">测试连接</button>
-                </div>
-                <div class="Estrella-set-status" id="P-set-status" role="status"></div>
+                  <div class="Estrella-set-field">
+                    <label>上下文压缩 · 前情提要</label>
+                    <div class="Estrella-summary-status" id="P-summary-status"></div>
+                  </div>
+                  <div class="Estrella-set-actions">
+                    <button type="button" class="Estrella-set-btn ghost" id="B-prefresh">让 TA 更新手机</button>
+                  </div>
+                  <div style="font:11px/1.6 sans-serif; color:rgba(90,158,142,0.55); margin-top:6px;">点一下，TA 会把整部手机的内容重新生成一遍。</div>
+                  <div class="Estrella-set-status E-set-mirror" role="status"></div>
+                </section>
               </div>
             </div>
           </div>
@@ -2266,7 +2328,7 @@ var BUILTIN_STICKER_DATA = {
         var target = $('E-page-' + appId);
         if (target) target.classList.add('Estrella-show');
         $('Estrella-nav-title').textContent = title;
-        if (appId === 'settings') syncSettingsForm();
+        if (appId === 'settings') { syncSettingsForm(); resetSettingsNav(); }
         if (appId === 'cart') renderSpending();
         if (appId === 'album') renderAlbum();
         if (appId === 'weather') loadWeather();
@@ -3553,6 +3615,11 @@ function setPhoneStatus(msg, kind) {
 var el = $('P-set-status');
 el.textContent = msg || '';
 el.className = 'Estrella-set-status' + (kind? ' ' + kind: '');
+/* 子页里各有一条镜像状态行：在子页里点开关、测连接、更新手机，反馈就地可见，不用退回主页看 */
+document.querySelectorAll('.E-set-mirror').forEach(function (m) {
+m.textContent = msg || '';
+m.className = 'Estrella-set-status E-set-mirror' + (kind? ' ' + kind: '');
+});
 }
 function syncSettingsForm() {
 $('P-provider').value = conn.provider;
@@ -3645,6 +3712,28 @@ $('B-ptest').addEventListener('click', function () {
 collectSettingsForm();
 persistConn();
 testConnection(settings(), setPhoneStatus);
+});
+/* ================= 设置两级导航：主页只列大类，点一行进子页，子页左上角返回 =================
+   纯显隐切换，所有字段还在同一个表单里，collectSettingsForm 照旧按 id 读取，
+   在哪个子页改都一样，保存按钮在主页底部。每次打开设置都先回到主页。 */
+function resetSettingsNav() {
+var homeEl = $('E-set-home');
+if (homeEl) homeEl.hidden = false;
+document.querySelectorAll('.Estrella-set-sub').forEach(function (s) { s.hidden = true; });
+}
+document.querySelectorAll('[data-set-page]').forEach(function (b) {
+b.addEventListener('click', function () {
+var name = b.getAttribute('data-set-page');
+$('E-set-home').hidden = true;
+document.querySelectorAll('.Estrella-set-sub').forEach(function (s) { s.hidden = s.id !== 'E-set-sub-' + name; });
+$('E-scroll').scrollTop = 0;
+});
+});
+document.querySelectorAll('[data-set-back]').forEach(function (b) {
+b.addEventListener('click', function () {
+resetSettingsNav();
+$('E-scroll').scrollTop = 0;
+});
 });
 $('B-prefresh').addEventListener('click', async function () {
 collectSettingsForm();
