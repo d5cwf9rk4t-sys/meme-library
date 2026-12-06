@@ -2549,6 +2549,7 @@ var isChar = who === 'char';
 var name = isChar? s.charName: state.directInfo.userName;
 var row = document.createElement('div');
 row.className = 'Estrella-wx-bubble-row' + (isChar? '': ' Estrella-wx-me');
+row.__xsjMsg = m; /* [XSJ-EDIT-FEATURE] 长按编辑：行 -> 消息对象引用 */
 var av = document.createElement('div');
 av.className = 'Estrella-wx-chat-avatar';
 var avImg = isChar? state.images.avatar: state.images.myAvatar;
@@ -4323,6 +4324,169 @@ var wxGo = $('E-weather-city-go');
 if (wxGo) wxGo.addEventListener('click', searchWeatherCity);
 var wxInput = $('E-weather-city-input');
 if (wxInput) wxInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); searchWeatherCity(); } });
+
+/* ===== [XSJ-EDIT-FEATURE] 长按编辑消息（公开版补丁 apply_edit_feature.py 注入）开始 =====
+   行为：长按任意一条纯文本气泡（自己和 TA 的都行）弹出底部菜单，点「编辑」
+   改文本，保存后写回 state.chat 并 persistChat() 落盘、就地刷新该气泡。
+   表情（m.sticker）和带图消息（msgImages 非空，含 TA 画的图）不弹菜单。 */
+(function () {
+  if (!chatEl) return;
+  var LP_MS = 480;
+  var css = [
+    '.Estrella-wx-bubble.xsj-lp-on { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }',
+    '.xsj-edit-mask { position: fixed; inset: 0; z-index: 999; display: none; background: rgba(38, 60, 52, 0.42); }',
+    '.xsj-edit-mask.on { display: block; }',
+    '.xsj-edit-sheet { position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); background: rgba(252, 254, 252, 0.98); border-radius: 14px; overflow: hidden; box-shadow: 0 10px 34px rgba(38, 60, 52, 0.28); }',
+    '.xsj-edit-item { display: block; width: 100%; appearance: none; -webkit-appearance: none; border: none; background: none; padding: 15px 0; font: 15px sans-serif; color: #33524a; cursor: pointer; }',
+    '.xsj-edit-item + .xsj-edit-item { border-top: 1px solid rgba(90, 158, 142, 0.14); }',
+    '.xsj-edit-item:active { background: rgba(184, 224, 212, 0.35); }',
+    '.xsj-edit-dlg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 88vw; max-width: 420px; box-sizing: border-box; background: rgba(252, 254, 252, 0.99); border-radius: 14px; padding: 14px; box-shadow: 0 10px 34px rgba(38, 60, 52, 0.28); }',
+    '.xsj-edit-title { margin: 0 0 8px; font: 13px sans-serif; color: rgba(90, 158, 142, 0.85); }',
+    '.xsj-edit-ta { width: 100%; box-sizing: border-box; min-height: 110px; max-height: 40vh; border: 1px solid rgba(90, 158, 142, 0.25); border-radius: 10px; padding: 10px; font: 14px/1.6 sans-serif; color: #33524a; background: #fff; resize: vertical; }',
+    '.xsj-edit-ta:focus { outline: 2px solid rgba(90, 158, 142, 0.4); }',
+    '.xsj-edit-row { display: flex; gap: 10px; margin-top: 12px; }',
+    '.xsj-edit-btn { flex: 1; appearance: none; -webkit-appearance: none; border: 1px solid rgba(90, 158, 142, 0.25); background: rgba(242, 248, 240, 0.9); color: #33524a; border-radius: 10px; padding: 10px 0; font: 14px sans-serif; cursor: pointer; }',
+    '.xsj-edit-btn.primary { background: linear-gradient(135deg, rgba(168, 219, 200, 0.95), rgba(184, 224, 212, 0.88)); border-color: transparent; color: #2f4f45; }',
+    '.xsj-edit-btn:active { opacity: 0.65; }'
+  ].join('\n');
+  var styleEl = document.createElement('style');
+  styleEl.textContent = css;
+  document.head.appendChild(styleEl);
+
+  var ui = null;
+  var curMsg = null;
+  function buildUI() {
+    if (ui) return ui;
+    var mask = document.createElement('div');
+    mask.className = 'xsj-edit-mask';
+    var sheet = document.createElement('div');
+    sheet.className = 'xsj-edit-sheet';
+    var bEdit = document.createElement('button');
+    bEdit.type = 'button'; bEdit.className = 'xsj-edit-item'; bEdit.textContent = '编辑';
+    var bCancel = document.createElement('button');
+    bCancel.type = 'button'; bCancel.className = 'xsj-edit-item'; bCancel.textContent = '取消';
+    sheet.appendChild(bEdit); sheet.appendChild(bCancel);
+    var dlg = document.createElement('div');
+    dlg.className = 'xsj-edit-dlg';
+    dlg.style.display = 'none';
+    var title = document.createElement('p');
+    title.className = 'xsj-edit-title'; title.textContent = '编辑消息';
+    var ta = document.createElement('textarea');
+    ta.className = 'xsj-edit-ta';
+    var row = document.createElement('div');
+    row.className = 'xsj-edit-row';
+    var bSave = document.createElement('button');
+    bSave.type = 'button'; bSave.className = 'xsj-edit-btn primary'; bSave.textContent = '保存';
+    var bDlgCancel = document.createElement('button');
+    bDlgCancel.type = 'button'; bDlgCancel.className = 'xsj-edit-btn'; bDlgCancel.textContent = '取消';
+    row.appendChild(bSave); row.appendChild(bDlgCancel);
+    dlg.appendChild(title); dlg.appendChild(ta); dlg.appendChild(row);
+    mask.appendChild(sheet); mask.appendChild(dlg);
+    document.body.appendChild(mask);
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeAll(); });
+    bCancel.addEventListener('click', closeAll);
+    bDlgCancel.addEventListener('click', closeAll);
+    bEdit.addEventListener('click', function () { if (curMsg) openEditor(curMsg); });
+    bSave.addEventListener('click', function () {
+      if (!curMsg) { closeAll(); return; }
+      var v = ta.value;
+      if (!v.trim()) return; /* 空文本不保存，留在编辑框里让用户继续改 */
+      curMsg.text = v;
+      persistChat();
+      refreshBubble(curMsg);
+      closeAll();
+    });
+    ui = { mask: mask, sheet: sheet, dlg: dlg, ta: ta };
+    return ui;
+  }
+  function closeAll() {
+    if (!ui) return;
+    ui.mask.classList.remove('on');
+    curMsg = null;
+  }
+  function openMenu(m) {
+    var u = buildUI();
+    curMsg = m;
+    u.sheet.style.display = '';
+    u.dlg.style.display = 'none';
+    u.mask.classList.add('on');
+  }
+  function openEditor(m) {
+    var u = buildUI();
+    curMsg = m;
+    u.ta.value = (typeof m.text === 'string') ? m.text : '';
+    u.sheet.style.display = 'none';
+    u.dlg.style.display = '';
+    u.mask.classList.add('on');
+    setTimeout(function () { try { u.ta.focus(); } catch (e) {} }, 30);
+  }
+  function refreshBubble(m) {
+    var rows = chatEl.querySelectorAll('.Estrella-wx-bubble-row');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].__xsjMsg === m) {
+        var bub = rows[i].querySelector('.Estrella-wx-bubble');
+        if (bub) { bub.textContent = m.text; return; }
+      }
+    }
+    renderChat(); /* 没找到对应行（极少数情况）就整页重渲染兜底 */
+  }
+  function editable(m) {
+    return !!m && typeof m.text === 'string' && !m.sticker && msgImages(m).length === 0;
+  }
+  function findBubble(node) {
+    var n = node;
+    while (n && n !== chatEl) {
+      if (n.classList && n.classList.contains('Estrella-wx-bubble')) return n;
+      n = n.parentNode;
+    }
+    return null;
+  }
+  function msgOf(bub) {
+    var n = bub;
+    while (n && n !== chatEl) {
+      if (n.__xsjMsg) return n.__xsjMsg;
+      n = n.parentNode;
+    }
+    return null;
+  }
+  var timer = null, pressBub = null, startX = 0, startY = 0, fired = false;
+  function cancelPress() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (pressBub) { pressBub.classList.remove('xsj-lp-on'); pressBub = null; }
+  }
+  chatEl.addEventListener('pointerdown', function (e) {
+    fired = false;
+    var bub = findBubble(e.target);
+    if (!bub) return;
+    var m = msgOf(bub);
+    if (!editable(m)) return;
+    pressBub = bub; startX = e.clientX; startY = e.clientY;
+    bub.classList.add('xsj-lp-on');
+    timer = setTimeout(function () {
+      timer = null;
+      fired = true;
+      bub.classList.remove('xsj-lp-on');
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {}
+      openMenu(m);
+    }, LP_MS);
+  });
+  chatEl.addEventListener('pointermove', function (e) {
+    if (timer && (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10)) cancelPress();
+  });
+  chatEl.addEventListener('pointerup', cancelPress);
+  chatEl.addEventListener('pointercancel', cancelPress);
+  chatEl.addEventListener('scroll', cancelPress);
+  chatEl.addEventListener('contextmenu', function (e) {
+    var bub = findBubble(e.target);
+    if (!bub) return;
+    var m = msgOf(bub);
+    if (!editable(m)) return;
+    e.preventDefault();
+    cancelPress();
+    openMenu(m);
+  });
+})();
+/* ===== [XSJ-EDIT-FEATURE] 长按编辑消息 结束 ===== */
 
 /* ================= 启动 ================= */
 $('E-persona-text').value = pers.persona;
