@@ -299,6 +299,46 @@
         flex-shrink: 0;
       }
       .Estrella-dock .Estrella-icon-box { width: 52px; height: 52px; border-radius: 14px; }
+      /* Dock 里的图标不显示名字（和真机 Dock 一样）；名字先藏着，图标被拖到桌面网格时自动显示 */
+      .Estrella-dock .Estrella-app-name { display: none; }
+
+      /* ============ 桌面整理模式（苹果式：长按图标进入，抖动 + 拖动换位） ============ */
+      .Estrella-edit-bar {
+        position: absolute; top: 10px; left: 12px; right: 12px; z-index: 40;
+        display: flex; align-items: center; gap: 8px;
+        padding: 7px 8px 7px 14px; border-radius: 999px;
+        background: rgba(30, 48, 41, 0.88); color: #eef7f1;
+        box-shadow: 0 8px 22px rgba(40, 70, 58, 0.30);
+        font-family: sans-serif; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      }
+      .Estrella-edit-bar[hidden] { display: none; }
+      .Estrella-edit-bar > span { flex: 1; font-size: 12px; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .Estrella-edit-bar button {
+        appearance: none; cursor: pointer; flex: 0 0 auto; min-height: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 999px; padding: 4px 12px;
+        background: transparent; color: inherit; font: 12px sans-serif;
+      }
+      .Estrella-edit-bar button:active { opacity: 0.65; }
+      .Estrella-edit-bar button.E-edit-done { background: #fff; border-color: #fff; color: #2c4a3e; font-weight: 600; }
+      /* 整理模式下桌面内容让出顶部一条，免得编辑条压住日历 */
+      .Estrella-phone-container.E-editing .Estrella-home-scroll { padding-top: 58px; }
+      @keyframes EJiggle { from { transform: rotate(-1.4deg) translateY(-0.5px); } to { transform: rotate(1.4deg) translateY(0.5px); } }
+      .Estrella-phone-container.E-editing .Estrella-app-icon {
+        animation: EJiggle 0.26s ease-in-out infinite alternate;
+        cursor: grab; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+      }
+      .Estrella-app-icon.E-dragging {
+        animation: none !important; position: fixed !important; z-index: 80; margin: 0 !important;
+        pointer-events: none; cursor: grabbing; opacity: 0.94;
+        filter: drop-shadow(0 10px 16px rgba(40, 70, 58, 0.35));
+      }
+      .Estrella-app-icon.E-drop-target .Estrella-icon-box {
+        box-shadow: 0 0 0 2.5px var(--Estrella-glacier), inset 0 0 8px rgba(255, 255, 255, 0.34), 0 4px 12px rgba(90, 158, 142, 0.16);
+      }
+      .E-drag-spacer { display: block; visibility: hidden; }
+      @media (prefers-reduced-motion: reduce) {
+        .Estrella-phone-container.E-editing .Estrella-app-icon { animation: none; }
+      }
 
       /* ============ 详情页 ============ */
       .Estrella-detail-screen {
@@ -840,6 +880,11 @@
 
           <!-- 主屏幕 -->
           <div class="Estrella-screen Estrella-home-screen" id="Estrella-home">
+            <div class="Estrella-edit-bar" id="E-edit-bar" hidden>
+              <span>拖动图标调整位置，桌面和 Dock 也能互换</span>
+              <button type="button" id="E-edit-reset">恢复默认</button>
+              <button type="button" class="E-edit-done" id="E-edit-done">完成</button>
+            </div>
             <div class="Estrella-home-scroll">
               <div class="Estrella-masonry-grid">
                 <div class="Estrella-item-cal">
@@ -897,15 +942,19 @@
               <div class="Estrella-dock">
                 <button type="button" class="Estrella-app-icon" data-open-app="footprint" data-title="足迹" aria-label="足迹">
                   <span class="Estrella-icon-box E-ic-pin"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M 12 2 C 7.9 2 4.5 5.4 4.5 9.5 C 4.5 14.6 10.7 20.6 11.4 21.3 C 11.7 21.6 12.3 21.6 12.6 21.3 C 13.3 20.6 19.5 14.6 19.5 9.5 C 19.5 5.4 16.1 2 12 2 Z M 12 6.7 A 2.8 2.8 0 1 0 12 12.3 A 2.8 2.8 0 1 0 12 6.7 Z"/></svg></span>
+                  <span class="Estrella-app-name">足迹</span>
                 </button>
-                <button type="button" class="Estrella-app-icon" data-open-wechat="chat" aria-label="微信">
+                <button type="button" class="Estrella-app-icon" data-open-wechat="chat" data-title="微信" aria-label="微信">
                   <span class="Estrella-icon-box E-ic-wx"><svg viewBox="0 0 24 24"><path d="M 15.5 8.8 C 15.2 5.9 12.4 3.7 9 3.7 C 5.2 3.7 2.2 6.2 2.2 9.2 C 2.2 10.7 2.9 12.1 4.1 13.1 L 3.1 15.6 L 6.2 14.3 C 6.9 14.5 7.6 14.6 8.3 14.6 C 8.5 11.2 11.5 8.8 15.5 8.8 Z"/><path d="M 15.5 10 C 18.8 10 21.5 12.1 21.5 14.8 C 21.5 16.1 20.9 17.3 19.9 18.1 L 20.8 20.4 L 18.1 19.2 C 17.3 19.5 16.4 19.6 15.5 19.6 C 12.2 19.6 9.5 17.5 9.5 14.8 C 9.5 12.1 12.2 10 15.5 10 Z"/></svg></span>
+                  <span class="Estrella-app-name">微信</span>
                 </button>
                 <button type="button" class="Estrella-app-icon" data-open-app="settings" data-title="设置" aria-label="设置">
                   <span class="Estrella-icon-box E-ic-set"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M 10.4 2 H 13.6 L 14.2 4.9 L 15.4 5.4 L 17.6 3.4 L 19.6 5.4 L 18.2 7.6 L 19.1 9.8 L 22 10.4 V 13.6 L 19.1 14.2 L 18.2 16.4 L 19.6 18.6 L 17.6 20.6 L 15.4 19.2 L 14.2 19.1 L 13.6 22 H 10.4 L 9.8 19.1 L 7.6 18.2 L 5.4 19.6 L 3.4 17.6 L 4.8 15.4 L 4.9 14.2 L 2 13.6 V 10.4 L 4.9 9.8 L 5.8 7.6 L 4.4 5.4 L 6.4 3.4 L 8.6 4.8 L 9.8 4.9 Z M 12 8.4 A 3.6 3.6 0 1 0 12 15.6 A 3.6 3.6 0 1 0 12 8.4 Z"/></svg></span>
+                  <span class="Estrella-app-name">设置</span>
                 </button>
                 <button type="button" class="Estrella-app-icon" data-open-app="diary" data-title="日记" aria-label="日记">
                   <span class="Estrella-icon-box E-ic-diary"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M 7 2.5 H 18 C 19.1 2.5 20 3.4 20 4.5 V 17.2 C 20 18 19.4 18.5 18.6 18.5 H 7.5 C 6.7 18.5 6 19.1 6 19.8 C 6 20.5 6.7 21 7.5 21 H 19 C 19.6 21 20 21.4 20 22 C 20 22.3 19.7 22.5 19.3 22.5 H 7 C 5.1 22.5 4 21.2 4 19.5 V 5.5 C 4 3.8 5.3 2.5 7 2.5 Z M 13.5 4.2 H 17.2 V 10.5 L 15.35 9 L 13.5 10.5 V 4.2 Z"/></svg></span>
+                  <span class="Estrella-app-name">日记</span>
                 </button>
               </div>
             </div>
@@ -1275,6 +1324,10 @@
                       <button type="button" class="Estrella-set-btn ghost" id="B-bg">更换壁纸</button>
                     </div>
                     <div class="hint">换一张图当整个桌面的底图。</div>
+                  </div>
+                  <div class="Estrella-set-field">
+                    <label>桌面图标</label>
+                    <div class="hint" style="margin-top:0;">长按桌面上任意一个图标，图标开始抖动就进入整理模式；按住图标拖到另一个图标上松手，两个就换位置，桌面和 Dock 之间也能互换，松手自动保存。整理完点屏幕上方那条里的「完成」退出，排乱了点「恢复默认」回到最初布局。</div>
                   </div>
                 </section>
 
@@ -2525,6 +2578,218 @@ var BUILTIN_STICKER_DATA = {
           if (tab === 'chat') enterChat();
         });
       });
+
+      /* ================= 桌面图标整理（苹果式：长按进入整理模式，拖动换位置） =================
+         桌面网格里的应用图标各占一个固定格子（a1…b1 的位置类），Dock 里按顺序排。
+         拖一个图标到另一个图标上松手 = 两者交换位置；桌面与 Dock 之间也能互换。
+         日历、照片、今日概览是组件不是应用，位置不动。排好的顺序存 localStorage，
+         下次打开照着恢复；整理模式里有「恢复默认」一键回到出厂布局。 */
+      var ICON_ORDER_KEY = 'xiaoshouji-icon-order-v1';
+      var SLOT_CLASSES = ['Estrella-item-a1', 'Estrella-item-a2', 'Estrella-item-a3', 'Estrella-item-a4', 'Estrella-item-a5', 'Estrella-item-a6', 'Estrella-item-b1'];
+      var DEFAULT_GRID_ORDER = ['cart', 'records', 'history', 'memo', 'company', 'album', 'weather'];
+      var DEFAULT_DOCK_ORDER = ['footprint', 'wechat', 'settings', 'diary'];
+      var gridEl = document.querySelector('.Estrella-masonry-grid');
+      var dockEl = document.querySelector('.Estrella-dock');
+      function iconIdOf(el) {
+        if (!el) return null;
+        var a = el.getAttribute('data-open-app');
+        if (a) return a;
+        if (el.hasAttribute('data-open-wechat')) return 'wechat';
+        return null;
+      }
+      function allAppIcons() { return Array.prototype.slice.call(document.querySelectorAll('.Estrella-app-icon')); }
+      function iconById(id) {
+        var list = allAppIcons();
+        for (var i = 0; i < list.length; i++) { if (iconIdOf(list[i]) === id) return list[i]; }
+        return null;
+      }
+      function slotOf(el) {
+        for (var i = 0; i < SLOT_CLASSES.length; i++) { if (el.classList.contains(SLOT_CLASSES[i])) return SLOT_CLASSES[i]; }
+        return null;
+      }
+      function stripSlots(el) { SLOT_CLASSES.forEach(function (sc) { el.classList.remove(sc); }); }
+      function currentGridOrder() {
+        var out = [];
+        SLOT_CLASSES.forEach(function (sc) {
+          var el = gridEl ? gridEl.querySelector('.' + sc) : null;
+          var id = el ? iconIdOf(el) : null;
+          if (id) out.push(id);
+        });
+        return out;
+      }
+      function currentDockOrder() {
+        if (!dockEl) return [];
+        return Array.prototype.slice.call(dockEl.querySelectorAll('.Estrella-app-icon')).map(iconIdOf).filter(Boolean);
+      }
+      function persistIconOrder() {
+        try { localStorage.setItem(ICON_ORDER_KEY, JSON.stringify({ grid: currentGridOrder(), dock: currentDockOrder() })); } catch (e) {}
+      }
+      function applyIconOrder(gridOrder, dockOrder) {
+        if (!gridEl || !dockEl) return;
+        var placed = {};
+        (gridOrder || []).forEach(function (id, i) {
+          if (i >= SLOT_CLASSES.length) return;
+          var el = iconById(id);
+          if (!el || placed[id]) return;
+          stripSlots(el);
+          el.classList.add(SLOT_CLASSES[i]);
+          gridEl.appendChild(el);
+          placed[id] = true;
+        });
+        (dockOrder || []).forEach(function (id) {
+          var el = iconById(id);
+          if (!el || placed[id]) return;
+          stripSlots(el);
+          dockEl.appendChild(el);
+          placed[id] = true;
+        });
+        /* 名单里没提到的图标（以后新增的应用）：有空格子就填空格子，没有就进 Dock 末尾，保证不丢 */
+        allAppIcons().forEach(function (el) {
+          var id = iconIdOf(el);
+          if (!id || placed[id]) return;
+          var free = null;
+          for (var i = 0; i < SLOT_CLASSES.length; i++) { if (!gridEl.querySelector('.' + SLOT_CLASSES[i])) { free = SLOT_CLASSES[i]; break; } }
+          stripSlots(el);
+          if (free) { el.classList.add(free); gridEl.appendChild(el); } else { dockEl.appendChild(el); }
+          placed[id] = true;
+        });
+      }
+      (function loadIconOrder() {
+        try {
+          var s = JSON.parse(localStorage.getItem(ICON_ORDER_KEY) || 'null');
+          if (s && Array.isArray(s.grid) && Array.isArray(s.dock)) applyIconOrder(s.grid, s.dock);
+        } catch (e) { /* 读不到就用页面里的默认布局 */ }
+      })();
+
+      var editMode = false;
+      var suppressClickUntil = 0;
+      var editBar = $('E-edit-bar');
+      function enterEditMode() {
+        if (editMode) return;
+        editMode = true;
+        $('phone').classList.add('E-editing');
+        if (editBar) editBar.hidden = false;
+        allAppIcons().forEach(function (el, i) { el.style.animationDelay = (i % 2 ? '-0.13s' : '0s'); });
+        if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+        setTimeout(fitHome, 60);
+      }
+      function exitEditMode() {
+        if (!editMode) return;
+        editMode = false;
+        $('phone').classList.remove('E-editing');
+        if (editBar) editBar.hidden = true;
+        allAppIcons().forEach(function (el) { el.style.animationDelay = ''; });
+        setTimeout(fitHome, 60);
+      }
+      if ($('E-edit-done')) $('E-edit-done').addEventListener('click', exitEditMode);
+      if ($('E-edit-reset')) $('E-edit-reset').addEventListener('click', function () {
+        try { localStorage.removeItem(ICON_ORDER_KEY); } catch (e) {}
+        applyIconOrder(DEFAULT_GRID_ORDER.slice(), DEFAULT_DOCK_ORDER.slice());
+      });
+      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') exitEditMode(); });
+      /* 整理模式里点图标不能打开应用；刚拖完的那一下点击也要吞掉。编辑条自己的按钮放行 */
+      home.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('#E-edit-bar')) return;
+        if (editMode || Date.now() < suppressClickUntil) { ev.preventDefault(); ev.stopPropagation(); }
+      }, true);
+      home.addEventListener('contextmenu', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('.Estrella-app-icon')) ev.preventDefault();
+      });
+
+      function swapIcons(a, b) {
+        var aDock = dockEl.contains(a), bDock = dockEl.contains(b);
+        if (!aDock && !bDock) {
+          var sa = slotOf(a), sb = slotOf(b);
+          if (!sa || !sb || sa === sb) return;
+          a.classList.remove(sa); b.classList.remove(sb);
+          a.classList.add(sb); b.classList.add(sa);
+        } else if (aDock && bDock) {
+          var aMark = document.createElement('span'), bMark = document.createElement('span');
+          a.parentNode.insertBefore(aMark, a);
+          b.parentNode.insertBefore(bMark, b);
+          aMark.parentNode.insertBefore(b, aMark);
+          bMark.parentNode.insertBefore(a, bMark);
+          aMark.remove(); bMark.remove();
+        } else {
+          var gridIcon = aDock ? b : a, dockIcon = aDock ? a : b;
+          var slot = slotOf(gridIcon);
+          if (!slot) return;
+          var idx = Array.prototype.indexOf.call(dockEl.children, dockIcon);
+          gridIcon.classList.remove(slot);
+          gridEl.appendChild(dockIcon);
+          dockIcon.classList.add(slot);
+          var ref = dockEl.children[idx] || null;
+          dockEl.insertBefore(gridIcon, ref);
+        }
+      }
+
+      var pressCtx = null;
+      home.addEventListener('pointerdown', function (ev) {
+        var icon = (ev.target && ev.target.closest) ? ev.target.closest('.Estrella-app-icon') : null;
+        if (!icon || !home.contains(icon)) return;
+        if (typeof ev.button === 'number' && ev.button !== 0) return;
+        pressCtx = { el: icon, pid: ev.pointerId, startX: ev.clientX, startY: ev.clientY, dragging: false, timer: null, spacer: null, target: null };
+        if (!editMode) {
+          pressCtx.timer = setTimeout(function () { if (pressCtx && pressCtx.el === icon) enterEditMode(); }, 480);
+        }
+      });
+      document.addEventListener('pointermove', function (ev) {
+        if (!pressCtx || ev.pointerId !== pressCtx.pid) return;
+        var dx = ev.clientX - pressCtx.startX, dy = ev.clientY - pressCtx.startY;
+        if (!pressCtx.dragging) {
+          if (!editMode) {
+            if (Math.abs(dx) + Math.abs(dy) > 12 && pressCtx.timer) { clearTimeout(pressCtx.timer); pressCtx.timer = null; }
+            return;
+          }
+          if (Math.abs(dx) + Math.abs(dy) < 7) return;
+          /* 开始拖：图标跟手浮起来。Dock 是弹性排布，先塞一个同尺寸的隐形占位，免得其余图标跳位 */
+          var el = pressCtx.el, rect = el.getBoundingClientRect();
+          if (dockEl.contains(el)) {
+            var sp = document.createElement('span');
+            sp.className = 'E-drag-spacer';
+            sp.style.width = rect.width + 'px';
+            sp.style.height = rect.height + 'px';
+            sp.style.flex = '0 0 auto';
+            dockEl.insertBefore(sp, el);
+            pressCtx.spacer = sp;
+          }
+          el.classList.add('E-dragging');
+          el.style.width = rect.width + 'px';
+          el.style.height = rect.height + 'px';
+          el.style.left = rect.left + 'px';
+          el.style.top = rect.top + 'px';
+          pressCtx.dragging = true;
+        }
+        if (ev.cancelable) ev.preventDefault();
+        pressCtx.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.05)';
+        var under = document.elementFromPoint(ev.clientX, ev.clientY);
+        var t = (under && under.closest) ? under.closest('.Estrella-app-icon') : null;
+        if (t === pressCtx.el || (t && !home.contains(t))) t = null;
+        if (pressCtx.target !== t) {
+          if (pressCtx.target) pressCtx.target.classList.remove('E-drop-target');
+          pressCtx.target = t;
+          if (t) t.classList.add('E-drop-target');
+        }
+      });
+      function endPress(commit) {
+        var ctx = pressCtx;
+        if (!ctx) return;
+        pressCtx = null;
+        if (ctx.timer) clearTimeout(ctx.timer);
+        if (!ctx.dragging) return;
+        var el = ctx.el, target = commit ? ctx.target : null;
+        if (target) target.classList.remove('E-drop-target');
+        el.classList.remove('E-dragging');
+        el.style.width = ''; el.style.height = ''; el.style.left = ''; el.style.top = ''; el.style.transform = '';
+        if (ctx.spacer && ctx.spacer.parentNode) {
+          ctx.spacer.parentNode.insertBefore(el, ctx.spacer);
+          ctx.spacer.remove();
+        }
+        if (target && target !== el) { swapIcons(el, target); persistIconOrder(); }
+        suppressClickUntil = Date.now() + 400;
+      }
+      document.addEventListener('pointerup', function (ev) { if (pressCtx && ev.pointerId === pressCtx.pid) endPress(true); });
+      document.addEventListener('pointercancel', function (ev) { if (pressCtx && ev.pointerId === pressCtx.pid) endPress(false); });
       document.querySelectorAll('.Estrella-wx-tab').forEach(function (t) {
         t.addEventListener('click', function () { switchWechat(t.getAttribute('data-wx-tab')); });
       });
