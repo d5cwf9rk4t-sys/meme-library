@@ -346,7 +346,7 @@
         background: linear-gradient(155deg, rgba(242, 248, 240, 0.97), rgba(216, 240, 232, 0.94) 52%, rgba(205, 236, 224, 0.95));
       }
       .Estrella-detail-screen.Estrella-active { display: flex; animation: EScreenIn 0.36s cubic-bezier(0.25, 1, 0.5, 1); }
-      .Estrella-nav-bar { display: flex; align-items: center; padding: 50px 14px 11px; border-bottom: 1px solid rgba(90, 158, 142, 0.18); flex-shrink: 0; }
+      .Estrella-nav-bar { position: relative; display: flex; align-items: center; padding: 50px 14px 11px; border-bottom: 1px solid rgba(90, 158, 142, 0.18); flex-shrink: 0; }
       .Estrella-back-btn {
         font-size: 12.5px; cursor: pointer; padding: 8px 8px 8px 2px; opacity: 0.85;
         background: none; border: none; font: inherit; color: inherit; letter-spacing: 1px; min-height: 36px;
@@ -797,6 +797,147 @@
       .Estrella-weather-cond { font-size: 17px; letter-spacing: 2px; }
 
       .Estrella-item-b1 { grid-column: 1; grid-row: 5; }
+      .Estrella-item-b2 { grid-column: 2; grid-row: 5; }
+
+      /* ============ 游戏：导入 HTML 直接玩 ============ */
+      .E-games-intro { font: 12.5px/1.9 sans-serif; color: rgba(90, 158, 142, 0.75); margin: 2px 0 14px; }
+      .E-games-actions { display: flex; gap: 8px; margin-bottom: 6px; }
+      .E-games-actions .Estrella-set-btn { flex: 1; }
+      .E-game-paste-box { margin-top: 10px; }
+      .E-game-paste-box[hidden] { display: none; }
+      .E-game-paste-box input, .E-game-paste-box textarea {
+        width: 100%; border: 1px solid rgba(90, 158, 142, 0.26); border-radius: 10px;
+        background: rgba(255, 255, 255, 0.55); color: #33524a;
+        font: 13.5px sans-serif; padding: 9px 11px; margin-bottom: 8px; min-height: 40px;
+      }
+      .E-game-paste-box textarea { min-height: 130px; font: 11.5px/1.5 monospace; resize: vertical; }
+      .E-game-paste-box input:focus, .E-game-paste-box textarea:focus { outline: 2px solid rgba(90, 158, 142, 0.4); }
+      .E-game-item-actions { display: flex; gap: 6px; white-space: nowrap; align-items: flex-start; }
+      .E-game-item-actions button { border: 1px solid rgba(90, 158, 142, 0.4); background: transparent; color: inherit; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-family: inherit; cursor: pointer; min-height: 30px; }
+      .E-game-item-actions button:active { opacity: 0.6; }
+      .E-game-item-actions .E-game-play { background: linear-gradient(135deg, var(--Estrella-glacier), var(--Estrella-lake)); color: #fff; border-color: transparent; }
+      .E-game-item-actions .E-game-del-confirm { border-color: rgba(179, 84, 63, 0.55); color: #b3543f; }
+      /* 标题栏右边的圆形按钮（只在游戏页出现）：灰绿圆底 + 两道白杠，点开游戏库面板 */
+      .E-nav-lib-btn {
+        position: absolute; right: 14px; top: 48px; z-index: 5;
+        width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+        background: rgba(126, 150, 138, 0.55); padding: 0;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+      }
+      .E-nav-lib-btn[hidden] { display: none; }
+      .E-nav-lib-btn:active { opacity: 0.65; }
+      .E-nav-lib-btn svg { width: 21px; height: 21px; display: block; }
+      /* 游戏库面板：盖满详情屏的一层，导入区和游戏列表都收在这里面 */
+      .E-games-sheet {
+        position: absolute; inset: 0; z-index: 65; display: flex; flex-direction: column;
+        background: linear-gradient(155deg, rgba(242, 248, 240, 0.99), rgba(216, 240, 232, 0.98) 52%, rgba(205, 236, 224, 0.99));
+      }
+      .E-games-sheet[hidden] { display: none; }
+      .E-games-sheet-bar {
+        display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+        padding: 50px 14px 11px; border-bottom: 1px solid rgba(90, 158, 142, 0.18);
+      }
+      .E-games-sheet-title { font-size: 14.5px; font-weight: 500; letter-spacing: 3px; padding-left: 2px; }
+      .E-games-sheet-close {
+        width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer; padding: 0;
+        background: rgba(126, 150, 138, 0.4); color: #fff;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .E-games-sheet-close:active { opacity: 0.65; }
+      .E-games-sheet-close svg { width: 16px; height: 16px; display: block; }
+      .E-games-sheet-body {
+        flex: 1; overflow-y: auto; padding: 16px; scrollbar-width: none;
+        font-size: 13.5px; line-height: 2.05; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+      }
+      .E-games-sheet-body::-webkit-scrollbar { width: 0; }
+      /* 游戏播放器：盖满整个手机屏的隔离层，顶栏退出 / 重载 / 全屏，下面整块给游戏画面 */
+      .E-game-player { position: absolute; inset: 0; z-index: 70; background: #0f1512; display: flex; flex-direction: column; font-family: sans-serif; }
+      .E-game-player[hidden] { display: none; }
+      .E-game-player-bar {
+        display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+        background: rgba(242, 248, 240, 0.97); border-bottom: 1px solid rgba(90, 158, 142, 0.2);
+      }
+      .E-game-player-bar button {
+        appearance: none; cursor: pointer; flex: 0 0 auto; min-height: 34px;
+        border: 1px solid rgba(90, 158, 142, 0.4); border-radius: 999px; padding: 5px 13px;
+        background: transparent; color: var(--Estrella-glacier); font: 12.5px sans-serif;
+      }
+      .E-game-player-bar button:active { opacity: 0.6; }
+      .E-game-player-title { flex: 1; min-width: 0; text-align: center; font-size: 13.5px; font-weight: 600; color: #33524a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #E-game-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+      .E-game-toast {
+        position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+        max-width: 86%; background: rgba(24, 34, 29, 0.92); color: #eef7f1;
+        font: 12px/1.6 sans-serif; padding: 8px 14px; border-radius: 10px; text-align: center; z-index: 2;
+      }
+      .E-game-toast[hidden] { display: none; }
+
+      /* ============ 五子棋：和 TA 对弈（TA 的每一步由设置里连的模型来下） ============ */
+      .E-gomoku-card {
+        background: rgba(242, 248, 240, 0.55); border: 1px solid rgba(90, 158, 142, 0.22);
+        border-radius: 16px; padding: 13px 13px 11px; margin-bottom: 18px;
+      }
+      .E-gomoku-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+      .E-gomoku-title { font-size: 14.5px; font-weight: 600; letter-spacing: 1.5px; color: var(--Estrella-glacier); }
+      .E-gomoku-score { font: 11.5px sans-serif; color: rgba(90, 158, 142, 0.66); white-space: nowrap; }
+      .E-gomoku-status { font: 12.5px/1.7 sans-serif; color: #33524a; min-height: 21px; margin-bottom: 8px; }
+      .E-gomoku-status.err { color: #b3543f; }
+      .E-gomoku-wrap { display: grid; grid-template-columns: 15px 1fr; grid-template-rows: 15px 1fr; }
+      .E-gomoku-cols { display: grid; grid-template-columns: repeat(15, 1fr); }
+      .E-gomoku-cols span { font: 9px/15px sans-serif; text-align: center; color: rgba(90, 158, 142, 0.55); }
+      .E-gomoku-rows { display: grid; grid-template-rows: repeat(15, 1fr); }
+      .E-gomoku-rows span { font: 9px sans-serif; display: flex; align-items: center; justify-content: center; color: rgba(90, 158, 142, 0.55); }
+      .E-gomoku-board {
+        position: relative; aspect-ratio: 1 / 1; width: 100%;
+        display: grid; grid-template-columns: repeat(15, 1fr); grid-template-rows: repeat(15, 1fr);
+        background: linear-gradient(150deg, rgba(250, 246, 233, 0.92), rgba(240, 235, 216, 0.92));
+        border: 1.5px solid rgba(120, 96, 60, 0.45); border-radius: 6px;
+        touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+      }
+      .E-gomoku-board.thinking { pointer-events: none; }
+      .E-gomoku-cell { position: relative; appearance: none; border: none; background: none; padding: 0; margin: 0; min-height: 0; cursor: pointer; }
+      .E-gomoku-cell::before, .E-gomoku-cell::after { content: ''; position: absolute; background: rgba(120, 96, 60, 0.42); }
+      .E-gomoku-cell::before { top: 50%; height: 1px; left: var(--gl, 0); right: var(--gr, 0); }
+      .E-gomoku-cell::after { left: 50%; width: 1px; top: var(--gt, 0); bottom: var(--gb, 0); }
+      .E-gomoku-cell:active { background: rgba(90, 158, 142, 0.14); }
+      .E-gomoku-stone {
+        position: absolute; inset: 7%; border-radius: 50%; z-index: 1; pointer-events: none;
+      }
+      .E-gomoku-stone.black { background: radial-gradient(circle at 34% 30%, #6b7280, #1d2126 62%, #0c0e11); box-shadow: 0 1.5px 3px rgba(30, 30, 30, 0.4); }
+      .E-gomoku-stone.white { background: radial-gradient(circle at 34% 30%, #ffffff, #eef1ee 58%, #ccd4cd); border: 1px solid rgba(90, 110, 100, 0.4); box-shadow: 0 1.5px 3px rgba(60, 70, 64, 0.3); }
+      .E-gomoku-stone.last { box-shadow: 0 0 0 2px #c96f4a, 0 1.5px 3px rgba(30, 30, 30, 0.35); }
+      .E-gomoku-comment {
+        display: flex; gap: 8px; align-items: flex-start; margin-top: 10px;
+      }
+      .E-gomoku-comment[hidden] { display: none; }
+      .E-gomoku-comment .E-gomoku-cav {
+        width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        border: 1px solid rgba(90, 158, 142, 0.16); color: var(--Estrella-glacier);
+        background: linear-gradient(145deg, rgba(184, 224, 212, 0.76), rgba(242, 248, 240, 0.88));
+        font: 11px/1 sans-serif; background-size: cover; background-position: center; overflow: hidden;
+      }
+      .E-gomoku-comment .E-gomoku-cbody { min-width: 0; }
+      .E-gomoku-comment .E-gomoku-cname { font: 10px/1.4 sans-serif; color: rgba(90, 158, 142, 0.56); margin: 0 2px 2px; }
+      .E-gomoku-comment .E-gomoku-ctext {
+        display: inline-block; padding: 6px 10px; border-radius: 4px 11px 11px 11px;
+        background: rgba(252, 254, 252, 0.96); border: 1px solid rgba(90, 158, 142, 0.12);
+        color: #3d5a51; font: 12.5px/1.6 sans-serif; white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .E-gomoku-actions { display: flex; gap: 8px; margin-top: 11px; }
+      .E-gomoku-actions button {
+        appearance: none; cursor: pointer; min-height: 36px; flex: 1;
+        border: 1px solid rgba(90, 158, 142, 0.4); border-radius: 999px; padding: 6px 10px;
+        background: transparent; color: var(--Estrella-glacier); font: 12.5px sans-serif;
+      }
+      .E-gomoku-actions button:active { opacity: 0.6; }
+      .E-gomoku-actions button:disabled { opacity: 0.38; cursor: default; }
+      .E-gomoku-actions .E-gomoku-new { background: linear-gradient(135deg, var(--Estrella-glacier), var(--Estrella-lake)); color: #fff; border-color: transparent; }
+      .E-gomoku-actions .E-gomoku-retry { border-color: rgba(201, 111, 74, 0.6); color: #b3543f; }
+      .E-gomoku-actions .E-gomoku-retry[hidden] { display: none; }
+      .E-gomoku-note { font: 11px/1.7 sans-serif; color: rgba(90, 158, 142, 0.55); margin: 9px 0 0; }
 
       .Estrella-diary-card {
         padding: 18px; background: linear-gradient(145deg, rgba(242, 248, 240, 0.56), rgba(216, 240, 232, 0.38));
@@ -876,6 +1017,7 @@
             <input type="file" id="E-input-myavatar" accept="image/*" />
             <input type="file" id="E-input-sticker" accept="image/*" multiple />
             <input type="file" id="E-input-chatphoto" accept="image/*" multiple />
+            <input type="file" id="E-input-game" accept=".html,.htm,text/html" multiple />
           </div>
 
           <!-- 主屏幕 -->
@@ -937,6 +1079,10 @@
                   <span class="Estrella-icon-box E-ic-weather"><svg viewBox="0 0 24 24"><path d="M 6.2 19.8 H 15.5 C 17.5 19.8 19.1 18.2 19.1 16.2 C 19.1 14.4 17.8 12.9 16 12.6 C 15.5 10.3 13.5 8.6 11 8.6 C 8.8 8.6 6.9 10 6.3 12 C 4.2 12.2 2.6 14 2.6 16.2 C 2.6 18.2 4.2 19.8 6.2 19.8 Z"/><path d="M 17.8 4 A 3 3 0 1 0 17.8 10 A 3 3 0 1 0 17.8 4 Z"/></svg></span>
                   <span class="Estrella-app-name">天气</span>
                 </button>
+                <button type="button" class="Estrella-app-icon Estrella-item-b2" data-open-app="games" data-title="游戏">
+                  <span class="Estrella-icon-box E-ic-games"><svg viewBox="0 0 24 24"><path d="M8.4 6.6h7.2c3.2 0 5.9 2.6 5.9 5.8 0 3-2.1 5.3-4.7 5.3-1.2 0-2.3-.5-3.1-1.4-.5-.5-1.1-.8-1.7-.8s-1.2.3-1.7.8c-.8.9-1.9 1.4-3.1 1.4-2.6 0-4.7-2.3-4.7-5.3 0-3.2 2.7-5.8 5.9-5.8Z"/><path fill="#5A9E8E" fill-opacity="0.6" d="M6.9 9.9h1.7v1.5h1.5v1.7H8.6v1.5H6.9v-1.5H5.4v-1.7h1.5Z"/><circle cx="16.6" cy="10.7" r="1.05" fill="#5A9E8E" fill-opacity="0.6"/><circle cx="18.3" cy="13.1" r="1.05" fill="#5A9E8E" fill-opacity="0.6"/></svg></span>
+                  <span class="Estrella-app-name">游戏</span>
+                </button>
               </div>
 
               <div class="Estrella-dock">
@@ -965,6 +1111,9 @@
             <div class="Estrella-nav-bar">
               <button type="button" class="Estrella-back-btn" id="E-back">← 返回</button>
               <div class="Estrella-nav-title" id="Estrella-nav-title">TITLE</div>
+              <button type="button" class="E-nav-lib-btn" id="E-games-lib-btn" aria-label="游戏库" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.2h14M5 14.8h14" stroke="#fff" stroke-width="2.1" stroke-linecap="round" fill="none"/></svg>
+              </button>
             </div>
 
             <div class="Estrella-scroll-content" id="E-scroll">
@@ -1147,6 +1296,37 @@
                 </div>
                 <div id="E-weather-city-results"></div>
                 <div id="E-weather-body"><div class="Estrella-empty">正在获取天气…</div></div>
+              </div>
+
+              <!-- 游戏：导入单个 HTML 文件直接玩，游戏库存在这台设备里 -->
+              <div class="Estrella-page-view" id="E-page-games">
+                <!-- 五子棋：内置对弈，你执黑先行，TA 的每一步由设置里连的模型来下 -->
+                <div class="E-gomoku-card">
+                  <div class="E-gomoku-head">
+                    <div class="E-gomoku-title">五子棋 · 和 <span id="E-gomoku-charname">TA</span> 对弈</div>
+                    <div class="E-gomoku-score" id="E-gomoku-score"></div>
+                  </div>
+                  <div class="E-gomoku-status" id="E-gomoku-status" role="status">你执黑先行，点棋盘落子。</div>
+                  <div class="E-gomoku-wrap">
+                    <span></span>
+                    <div class="E-gomoku-cols" id="E-gomoku-cols" aria-hidden="true"></div>
+                    <div class="E-gomoku-rows" id="E-gomoku-rows" aria-hidden="true"></div>
+                    <div class="E-gomoku-board" id="E-gomoku-board" role="grid" aria-label="五子棋棋盘"></div>
+                  </div>
+                  <div class="E-gomoku-comment" id="E-gomoku-comment" hidden>
+                    <span class="E-gomoku-cav" id="E-gomoku-cav"></span>
+                    <div class="E-gomoku-cbody">
+                      <div class="E-gomoku-cname" id="E-gomoku-cname"></div>
+                      <span class="E-gomoku-ctext" id="E-gomoku-ctext"></span>
+                    </div>
+                  </div>
+                  <div class="E-gomoku-actions">
+                    <button type="button" class="E-gomoku-new" id="E-gomoku-new">新对局</button>
+                    <button type="button" id="E-gomoku-undo">悔棋</button>
+                    <button type="button" class="E-gomoku-retry" id="E-gomoku-retry" hidden>让 TA 再想想</button>
+                  </div>
+                  <p class="E-gomoku-note">你执黑、TA 执白，轮流落子，先连成五子赢。TA 每走一步就是一轮模型调用（用设置里的接口和模型），花费跟聊天一样记在账单里。对局和战绩都存在这台设备里，下次打开接着下。</p>
+                </div>
               </div>
 
               <!-- 模型设置 -->
@@ -1392,6 +1572,46 @@
           <div class="Estrella-album-viewer" id="E-album-viewer">
             <img id="E-album-viewer-img" alt="照片大图" />
             <div class="cap" id="E-album-viewer-cap"></div>
+          </div>
+          <!-- 游戏库面板：导入的游戏都收在这里，点游戏页标题栏右边的圆按钮打开 -->
+          <div class="E-games-sheet" id="E-games-sheet" hidden>
+            <div class="E-games-sheet-bar">
+              <div class="E-games-sheet-title">游戏库</div>
+              <button type="button" class="E-games-sheet-close" id="E-games-sheet-close" aria-label="关闭游戏库">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+              </button>
+            </div>
+            <div class="E-games-sheet-body">
+              <div class="Estrella-dim-text">导入的游戏</div>
+              <p class="E-games-intro">把游戏的 .html 文件导入进来就能直接玩，不用装任何东西。导入的游戏会存进这台设备的游戏库，下次打开还在。素材都打包在 HTML 文件里的单文件游戏最稳；还带着分开的图片、js 文件的那种导不进来。</p>
+              <div class="E-games-actions">
+                <button type="button" class="Estrella-set-btn" id="E-game-import-btn">导入 HTML 游戏</button>
+                <button type="button" class="Estrella-set-btn ghost" id="E-game-paste-btn">粘贴 HTML 代码</button>
+              </div>
+              <div class="E-game-paste-box" id="E-game-paste-box" hidden>
+                <input type="text" id="E-game-paste-name" placeholder="给这个游戏起个名字" autocomplete="off" />
+                <textarea id="E-game-paste-text" placeholder="把完整的 HTML 代码粘贴到这里" aria-label="粘贴 HTML 代码"></textarea>
+                <div class="E-games-actions">
+                  <button type="button" class="Estrella-set-btn" id="E-game-paste-go">导入并开始玩</button>
+                  <button type="button" class="Estrella-set-btn ghost" id="E-game-paste-cancel">取消</button>
+                </div>
+              </div>
+              <div class="Estrella-set-status" id="E-game-status" role="status"></div>
+              <div class="Estrella-dim-text" style="margin-top: 14px;">我的游戏</div>
+              <ul class="Estrella-list" id="E-game-list"></ul>
+              <p class="E-games-intro" style="margin-top: 14px;">游戏是在隔离的小窗口里运行的，读不到手机里的聊天和设置；需要联网加载素材的游戏得联网才能玩，靠浏览器存档的游戏退出后进度不保留。</p>
+            </div>
+          </div>
+          <!-- 游戏播放器：盖满手机屏，游戏在沙盒 iframe 里跑 -->
+          <div class="E-game-player" id="E-game-player" hidden>
+            <div class="E-game-player-bar">
+              <button type="button" id="E-game-close">‹ 游戏库</button>
+              <div class="E-game-player-title" id="E-game-title">游戏</div>
+              <button type="button" id="E-game-reload">重载</button>
+              <button type="button" id="E-game-fs">全屏</button>
+            </div>
+            <iframe id="E-game-frame" title="游戏画面" sandbox="allow-scripts allow-forms allow-modals allow-pointer-lock" allowfullscreen></iframe>
+            <div class="E-game-toast" id="E-game-toast" hidden></div>
           </div>
         </div>
       </div>
@@ -2522,10 +2742,14 @@ var BUILTIN_STICKER_DATA = {
         var target = $('E-page-' + appId);
         if (target) target.classList.add('Estrella-show');
         $('Estrella-nav-title').textContent = title;
+        /* 标题栏右边的圆按钮只属于游戏页；离开游戏页时游戏库面板一并收起 */
+        $('E-games-lib-btn').hidden = appId !== 'games';
+        if (appId !== 'games') $('E-games-sheet').hidden = true;
         if (appId === 'settings') { syncSettingsForm(); resetSettingsNav(); }
         if (appId === 'cart') renderSpending();
         if (appId === 'album') renderAlbum();
         if (appId === 'weather') loadWeather();
+        if (appId === 'games') initGamesPage();
         home.classList.add('Estrella-hidden');
         detail.classList.add('Estrella-active');
         $('E-scroll').scrollTop = 0;
@@ -2561,12 +2785,21 @@ var BUILTIN_STICKER_DATA = {
         if (backHome) goHome();
       }
       function goHome() {
+        $('E-games-sheet').hidden = true;
         home.classList.remove('Estrella-hidden');
         detail.classList.remove('Estrella-active');
       }
       $('E-back').addEventListener('click', function () {
         if (state.inChat) exitChat(true);
         else goHome();
+      });
+      /* 游戏库面板：圆按钮打开、面板右上角圆按钮关闭；打开时把游戏列表刷新一遍 */
+      $('E-games-lib-btn').addEventListener('click', function () {
+        renderGameList();
+        $('E-games-sheet').hidden = false;
+      });
+      $('E-games-sheet-close').addEventListener('click', function () {
+        $('E-games-sheet').hidden = true;
       });
       document.querySelectorAll('[data-open-app]').forEach(function (el) {
         el.addEventListener('click', function () { openApp(el.getAttribute('data-open-app'), el.getAttribute('data-title')); });
@@ -2585,8 +2818,8 @@ var BUILTIN_STICKER_DATA = {
          日历、照片、今日概览是组件不是应用，位置不动。排好的顺序存 localStorage，
          下次打开照着恢复；整理模式里有「恢复默认」一键回到出厂布局。 */
       var ICON_ORDER_KEY = 'xiaoshouji-icon-order-v1';
-      var SLOT_CLASSES = ['Estrella-item-a1', 'Estrella-item-a2', 'Estrella-item-a3', 'Estrella-item-a4', 'Estrella-item-a5', 'Estrella-item-a6', 'Estrella-item-b1'];
-      var DEFAULT_GRID_ORDER = ['cart', 'records', 'history', 'memo', 'company', 'album', 'weather'];
+      var SLOT_CLASSES = ['Estrella-item-a1', 'Estrella-item-a2', 'Estrella-item-a3', 'Estrella-item-a4', 'Estrella-item-a5', 'Estrella-item-a6', 'Estrella-item-b1', 'Estrella-item-b2'];
+      var DEFAULT_GRID_ORDER = ['cart', 'records', 'history', 'memo', 'company', 'album', 'weather', 'games'];
       var DEFAULT_DOCK_ORDER = ['footprint', 'wechat', 'settings', 'diary'];
       var gridEl = document.querySelector('.Estrella-masonry-grid');
       var dockEl = document.querySelector('.Estrella-dock');
@@ -2799,6 +3032,510 @@ var BUILTIN_STICKER_DATA = {
         b.textContent = state.unread > 99 ? '99+' : String(state.unread);
         b.classList.toggle('on', state.unread > 0);
       }
+
+      /* ================= 游戏库：导入 HTML 就能玩 =================
+         游戏的 HTML 全文存进现有的 IndexedDB（键 games，和聊天记录同一个库），
+         IDB 打不开时退回 localStorage。玩的时候把 HTML 塞进 iframe 的 srcdoc，
+         iframe 带 sandbox 且故意不给 allow-same-origin：游戏只能自己玩自己，
+         读不到这台手机里的聊天、设置和 Key。代价是游戏自己的浏览器存档用不了、
+         引用本地其他文件（分开的 js/css/图片）的游戏跑不起来，单文件游戏最稳。 */
+      var gamesStore = null;
+      var gamesUseIDB = true;
+      var gamePendingDelete = null;
+      var currentGameId = null;
+      var gameToastTimer = null;
+      function gameStatus(msg, isErr) {
+        var el = $('E-game-status');
+        if (!el) return;
+        el.textContent = msg || '';
+        el.className = 'Estrella-set-status' + (msg ? (isErr ? ' err' : ' ok') : '');
+      }
+      function gameToast(msg) {
+        var el = $('E-game-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.hidden = false;
+        if (gameToastTimer) clearTimeout(gameToastTimer);
+        gameToastTimer = setTimeout(function () { el.hidden = true; }, 2800);
+      }
+      function fmtGameSize(n) {
+        if (n < 1024) return n + ' B';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+        return (n / 1024 / 1024).toFixed(2) + ' MB';
+      }
+      function loadGames() {
+        if (gamesStore) return Promise.resolve(gamesStore);
+        return idbGet('games').then(function (g) {
+          gamesStore = Array.isArray(g) ? g : [];
+          return gamesStore;
+        }).catch(function () {
+          gamesUseIDB = false;
+          try {
+            var s = JSON.parse(localStorage.getItem('xiaoshouji-games-v1') || '[]');
+            gamesStore = Array.isArray(s) ? s : [];
+          } catch (e) { gamesStore = []; }
+          return gamesStore;
+        });
+      }
+      function persistGames() {
+        if (gamesUseIDB) {
+          return idbSet('games', gamesStore).then(function () { return true; }, function () {
+            try { localStorage.setItem('xiaoshouji-games-v1', JSON.stringify(gamesStore)); return true; } catch (e) { return false; }
+          });
+        }
+        try { localStorage.setItem('xiaoshouji-games-v1', JSON.stringify(gamesStore)); return Promise.resolve(true); } catch (e) { return Promise.resolve(false); }
+      }
+      function findGame(id) {
+        if (!gamesStore) return null;
+        for (var i = 0; i < gamesStore.length; i++) { if (gamesStore[i].id === id) return gamesStore[i]; }
+        return null;
+      }
+      function addGame(name, html) {
+        var g = {
+          id: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+          name: String(name || '').trim() || '未命名游戏',
+          html: html,
+          size: html.length,
+          addedAt: Date.now()
+        };
+        gamesStore.unshift(g);
+        return g;
+      }
+      function renderGameList() {
+        var list = $('E-game-list');
+        if (!list) return;
+        if (!gamesStore) { list.innerHTML = '<li class="Estrella-empty">正在打开游戏库…</li>'; return; }
+        if (!gamesStore.length) {
+          list.innerHTML = '<li class="Estrella-empty">还没有游戏。点上面的「导入 HTML 游戏」，选一个 .html 文件就能玩。</li>';
+          return;
+        }
+        list.innerHTML = gamesStore.map(function (g) {
+          var deleting = gamePendingDelete === g.id;
+          return '<li><div class="Estrella-row-item"><div class="Estrella-row-main">' +
+            '<div class="Estrella-row-title">' + esc(g.name) + '</div>' +
+            '<div class="Estrella-row-sub">' + fmtGameSize(g.size || (g.html ? g.html.length : 0)) + ' · ' + fmtShort(g.addedAt || Date.now()) + ' 导入</div></div>' +
+            '<div class="E-game-item-actions">' +
+            (deleting
+              ? '<button type="button" class="E-game-del-confirm" data-game-del-yes="' + g.id + '">确认删除</button><button type="button" data-game-del-no="1">取消</button>'
+              : '<button type="button" class="E-game-play" data-game-play="' + g.id + '">开始玩</button><button type="button" data-game-del="' + g.id + '">删除</button>') +
+            '</div></div></li>';
+        }).join('');
+      }
+      function initGamesPage() {
+        initGomoku();
+        renderGameList();
+        loadGames().then(function () { renderGameList(); });
+      }
+      function playGame(id) {
+        var g = findGame(id);
+        if (!g) return;
+        currentGameId = id;
+        $('E-game-title').textContent = g.name;
+        var frame = $('E-game-frame');
+        frame.removeAttribute('src');
+        frame.srcdoc = g.html;
+        $('E-game-player').hidden = false;
+      }
+      function closeGame() {
+        var frame = $('E-game-frame');
+        if (frame) frame.srcdoc = '';
+        $('E-game-player').hidden = true;
+        currentGameId = null;
+        if (document.fullscreenElement && document.exitFullscreen) {
+          var p = document.exitFullscreen();
+          if (p && p.catch) p.catch(function () {});
+        }
+      }
+      function readGameFileText(f) {
+        if (f.text) return f.text();
+        return new Promise(function (resolve, reject) {
+          var r = new FileReader();
+          r.onload = function () { resolve(String(r.result || '')); };
+          r.onerror = function () { reject(r.error || new Error('read failed')); };
+          r.readAsText(f);
+        });
+      }
+      (function bindGames() {
+        var fileInput = $('E-input-game');
+        if ($('E-game-import-btn')) $('E-game-import-btn').addEventListener('click', function () {
+          if (!fileInput) return;
+          fileInput.value = '';
+          fileInput.click();
+        });
+        if (fileInput) fileInput.addEventListener('change', function () {
+          var files = Array.prototype.slice.call(fileInput.files || []);
+          if (!files.length) return;
+          var tooBig = files.filter(function (f) { return f.size > 25 * 1024 * 1024; });
+          if (tooBig.length) { gameStatus('「' + tooBig[0].name + '」太大了（超过 25MB），换个小一点的游戏试试。', true); return; }
+          gameStatus('正在导入…');
+          loadGames().then(function () {
+            var chain = Promise.resolve(null);
+            files.forEach(function (f) {
+              chain = chain.then(function () {
+                return readGameFileText(f).then(function (text) {
+                  if (!String(text || '').trim()) throw new Error('empty');
+                  return addGame(f.name.replace(/\.html?$/i, ''), text);
+                });
+              });
+            });
+            return chain;
+          }).then(function (last) {
+            return persistGames().then(function (ok) { return { ok: ok, last: last }; });
+          }).then(function (res) {
+            renderGameList();
+            if (!res.ok) gameStatus('这个游戏太大了，没能存进游戏库；这次打开期间还能玩，下次打开可能就不在了。', true);
+            else gameStatus(files.length > 1 ? '导入成功，' + files.length + ' 个游戏都存进游戏库了。' : '导入成功，已经存进游戏库。');
+            if (files.length === 1 && res.last) playGame(res.last.id);
+          }).catch(function () {
+            gameStatus('这个文件读不出来，换一个 .html 文件试试。', true);
+          });
+        });
+        if ($('E-game-paste-btn')) $('E-game-paste-btn').addEventListener('click', function () {
+          var box = $('E-game-paste-box');
+          box.hidden = !box.hidden;
+          if (!box.hidden) $('E-game-paste-text').focus();
+        });
+        if ($('E-game-paste-cancel')) $('E-game-paste-cancel').addEventListener('click', function () { $('E-game-paste-box').hidden = true; });
+        if ($('E-game-paste-go')) $('E-game-paste-go').addEventListener('click', function () {
+          var text = $('E-game-paste-text').value || '';
+          if (!text.trim()) { gameStatus('先把 HTML 代码粘进来再导入。', true); return; }
+          if (text.indexOf('<') < 0) { gameStatus('这不像 HTML 代码，检查一下粘贴的内容。', true); return; }
+          loadGames().then(function () {
+            var g = addGame($('E-game-paste-name').value, text);
+            return persistGames().then(function (ok) { return { ok: ok, g: g }; });
+          }).then(function (res) {
+            $('E-game-paste-text').value = '';
+            $('E-game-paste-name').value = '';
+            $('E-game-paste-box').hidden = true;
+            renderGameList();
+            gameStatus(res.ok ? '导入成功，已经存进游戏库。' : '这个游戏太大了，没能存进游戏库；这次打开期间还能玩。', !res.ok);
+            playGame(res.g.id);
+          });
+        });
+        if ($('E-game-list')) $('E-game-list').addEventListener('click', function (ev) {
+          var t = ev.target;
+          if (!t || !t.closest) return;
+          var play = t.closest('[data-game-play]');
+          if (play) { playGame(play.getAttribute('data-game-play')); return; }
+          var del = t.closest('[data-game-del]');
+          if (del) { gamePendingDelete = del.getAttribute('data-game-del'); renderGameList(); return; }
+          if (t.closest('[data-game-del-no]')) { gamePendingDelete = null; renderGameList(); return; }
+          var yes = t.closest('[data-game-del-yes]');
+          if (yes) {
+            var id = yes.getAttribute('data-game-del-yes');
+            gamePendingDelete = null;
+            if (currentGameId === id) closeGame();
+            gamesStore = (gamesStore || []).filter(function (g) { return g.id !== id; });
+            persistGames().then(function () { renderGameList(); gameStatus('已经删掉了。'); });
+          }
+        });
+        if ($('E-game-close')) $('E-game-close').addEventListener('click', closeGame);
+        if ($('E-game-reload')) $('E-game-reload').addEventListener('click', function () {
+          var g = currentGameId ? findGame(currentGameId) : null;
+          if (!g) return;
+          var frame = $('E-game-frame');
+          frame.srcdoc = '';
+          setTimeout(function () { if (currentGameId === g.id) frame.srcdoc = g.html; }, 40);
+        });
+        if ($('E-game-fs')) $('E-game-fs').addEventListener('click', function () {
+          var player = $('E-game-player');
+          if (document.fullscreenElement) {
+            if (document.exitFullscreen) document.exitFullscreen();
+            return;
+          }
+          var req = player.requestFullscreen || player.webkitRequestFullscreen;
+          if (req) {
+            try {
+              var p = req.call(player);
+              if (p && p.catch) p.catch(function () { gameToast('这个浏览器不让网页自己全屏，就在手机屏里玩也是一整屏。'); });
+            } catch (e) { gameToast('这个浏览器不让网页自己全屏，就在手机屏里玩也是一整屏。'); }
+          } else {
+            gameToast('这个浏览器不支持网页全屏，可以把小手机添加到主屏幕、从桌面图标打开再玩。');
+          }
+        });
+      })();
+
+      /* ================= 五子棋：和 TA 对弈 =================
+         你执黑先行，TA 执白。TA 的每一步都把当前棋盘发给设置里连的那个模型，
+         让它按 [落子：H8] 的格式回一步（前面可以带一句简短的话，会显示在棋盘下面）。
+         模型没回出合法落点时，用本地简单的攻防评估替 TA 选一步并在状态里说明，
+         不让对局卡死；调用失败则留一个重试按钮。对局与战绩存 IndexedDB 键 gomoku，
+         不可用时退回 localStorage，和游戏库同一套存法。 */
+      var goku = null;
+      var gokuThinking = false;
+      var gokuError = '';
+      var gokuUseIDB = true;
+
+      function gokuFresh() { return { moves: [], comment: '', over: false, winner: 0, counted: false, lastFallback: false, score: { u: 0, a: 0, d: 0 } }; }
+      function gokuLoad() {
+        if (goku) return Promise.resolve(goku);
+        return idbGet('gomoku').then(function (g) {
+          goku = (g && Array.isArray(g.moves)) ? Object.assign(gokuFresh(), g) : gokuFresh();
+          if (!goku.score) goku.score = { u: 0, a: 0, d: 0 };
+          return goku;
+        }).catch(function () {
+          gokuUseIDB = false;
+          try {
+            var sv = JSON.parse(localStorage.getItem('xiaoshouji-gomoku-v1') || 'null');
+            goku = (sv && Array.isArray(sv.moves)) ? Object.assign(gokuFresh(), sv) : gokuFresh();
+          } catch (e) { goku = gokuFresh(); }
+          return goku;
+        });
+      }
+      function gokuPersist() {
+        if (!goku) return;
+        if (gokuUseIDB) { var p = idbSet('gomoku', goku); if (p && p.catch) p.catch(function () {}); }
+        else { try { localStorage.setItem('xiaoshouji-gomoku-v1', JSON.stringify(goku)); } catch (e) {} }
+      }
+      function initGomoku() { gokuLoad().then(function () { gokuRender(); }); }
+
+      function gokuBoard() {
+        var b = new Array(225).fill(0);
+        (goku ? goku.moves : []).forEach(function (idx, i) { if (idx >= 0 && idx < 225) b[idx] = (i % 2 === 0) ? 1 : 2; });
+        return b;
+      }
+      function gokuCoord(idx) { return 'ABCDEFGHIJKLMNO'.charAt(idx % 15) + (Math.floor(idx / 15) + 1); }
+      function gokuWins(board, idx, player) {
+        var r = Math.floor(idx / 15), c = idx % 15;
+        var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        for (var d = 0; d < 4; d++) {
+          var n = 1;
+          for (var sgn = -1; sgn <= 1; sgn += 2) {
+            for (var i = 1; i < 5; i++) {
+              var rr = r + dirs[d][0] * i * sgn, cc = c + dirs[d][1] * i * sgn;
+              if (rr < 0 || rr > 14 || cc < 0 || cc > 14 || board[rr * 15 + cc] !== player) break;
+              n++;
+            }
+          }
+          if (n >= 5) return true;
+        }
+        return false;
+      }
+      /* 本地攻防评估：只在模型没给出合法落点时替 TA 选一步，能赢先赢、要输先堵，再看活三活四 */
+      function gokuDirScore(board, r, c, player) {
+        var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        var total = 0;
+        for (var d = 0; d < 4; d++) {
+          var dr = dirs[d][0], dc = dirs[d][1], n = 1, open = 0, i, rr, cc, v;
+          for (i = 1; i < 5; i++) { rr = r + dr * i; cc = c + dc * i; if (rr < 0 || rr > 14 || cc < 0 || cc > 14) break; v = board[rr * 15 + cc]; if (v === player) n++; else { if (!v) open++; break; } }
+          for (i = 1; i < 5; i++) { rr = r - dr * i; cc = c - dc * i; if (rr < 0 || rr > 14 || cc < 0 || cc > 14) break; v = board[rr * 15 + cc]; if (v === player) n++; else { if (!v) open++; break; } }
+          if (n >= 5) total += 100000;
+          else if (n === 4) total += (open === 2 ? 12000 : 1500);
+          else if (n === 3) total += (open === 2 ? 700 : 90);
+          else if (n === 2) total += (open === 2 ? 60 : 12);
+          else total += open ? 4 : 0;
+        }
+        return total;
+      }
+      function gokuFallbackMove(board) {
+        var best = -1, bestScore = -1;
+        for (var idx = 0; idx < 225; idx++) {
+          if (board[idx]) continue;
+          var r = Math.floor(idx / 15), c = idx % 15;
+          var atk = gokuDirScore(board, r, c, 2);
+          var def = gokuDirScore(board, r, c, 1);
+          var score = atk + def * 0.92 + Math.random() * 2;
+          if (score > bestScore) { bestScore = score; best = idx; }
+        }
+        return best;
+      }
+      function gokuBuildPrompt(s, board) {
+        var sys = '你就是' + s.charName + '本人，不是旁观者，也不是助手。';
+        if (s.persona) sys += '\n' + s.persona;
+        sys += '\n你正在和' + (state.directInfo.userName || '她') + '下五子棋消遣，像真人一样自然地玩，不要提及自己是AI、模型或角色设定，不要写旁白和动作描写。';
+        var rowsText = [];
+        for (var r = 0; r < 15; r++) {
+          var cells = [];
+          for (var c = 0; c < 15; c++) { var v = board[r * 15 + c]; cells.push(v === 1 ? '●' : v === 2 ? '○' : '·'); }
+          rowsText.push((r + 1 < 10 ? ' ' : '') + (r + 1) + ' ' + cells.join(' '));
+        }
+        var black = [], white = [];
+        board.forEach(function (v, idx) { if (v === 1) black.push(gokuCoord(idx)); else if (v === 2) white.push(gokuCoord(idx)); });
+        var user = '我们把这局五子棋下完。棋盘 15×15：列从左到右是 A–O，行从上到下是 1–15。' +
+          '你执白棋（○），对方执黑棋（●），黑棋先行，现在轮到你落子。\n' +
+          '棋盘（· 是空位）：\n   A B C D E F G H I J K L M N O\n' + rowsText.join('\n') + '\n' +
+          '黑棋在：' + (black.join('、') || '无') + '\n白棋在：' + (white.join('、') || '无') + '\n' +
+          '下棋思路：自己能连成五子就直接下那一步赢；对方有四子连线、下一步能成五子时先堵住缺口；再考虑做自己的活四、活三。只能下在空位上。\n' +
+          '回复格式：先写一句简短的话（不超过 25 字，像平时聊天那样，可以点评一下局面），然后另起一行，严格写成 [落子：列行]，例如 [落子：H8]。不要复述棋盘，不要解释规则，不要输出别的内容。';
+        return { sys: sys, user: user };
+      }
+      /* 只给五子棋用的模型调用：和聊天同一套接口与计费口径，但用对弈自己的系统提示，不走微信聊天那套 */
+      async function callGokuModel(s, sysText, userText) {
+        if (s.provider === 'gemini') {
+          var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(s.model) + ':generateContent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.apiKey },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sysText }] },
+              contents: [{ role: 'user', parts: [{ text: userText }] }],
+              generationConfig: { maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: s.thinking } }
+            })
+          });
+          var bt = await res.text();
+          if (!res.ok) throw new Error(apiErrorText(res.status, bt));
+          var data = JSON.parse(bt);
+          var cand = data.candidates && data.candidates[0];
+          var parts = (cand && cand.content && cand.content.parts) || [];
+          var out = parts.map(function (x) { return x.text || ''; }).join('').trim();
+          if (!out) throw new Error('模型没有返回文字');
+          var um = data.usageMetadata || null;
+          return { text: out, usage: um ? { prompt: um.promptTokenCount || 0, cached: um.cachedContentTokenCount || 0, output: (um.candidatesTokenCount || 0) + (um.thoughtsTokenCount || 0) } : null };
+        }
+        if (!s.baseUrl) throw new Error('还没填接口地址 Base URL');
+        var res2 = await fetch(s.baseUrl + '/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.apiKey },
+          body: JSON.stringify({ model: s.model, messages: [{ role: 'system', content: sysText }, { role: 'user', content: userText }], max_tokens: 1024 })
+        });
+        var bt2 = await res2.text();
+        if (!res2.ok) throw new Error(apiErrorText(res2.status, bt2));
+        var d2 = JSON.parse(bt2);
+        var o2 = d2.choices && d2.choices[0] && d2.choices[0].message && d2.choices[0].message.content;
+        if (!o2) throw new Error('模型没有返回文字');
+        var u2 = d2.usage || null;
+        return { text: String(o2).trim(), usage: u2 ? { prompt: u2.prompt_tokens || 0, cached: (u2.prompt_tokens_details && u2.prompt_tokens_details.cached_tokens) || u2.prompt_cache_hit_tokens || 0, output: u2.completion_tokens || 0 } : null };
+      }
+      function gokuParseReply(text, board) {
+        var src = String(text || '');
+        var m = /\[落子[:：]\s*([A-Oa-o])\s*[-,，、]?\s*(\d{1,2})\s*\]/.exec(src);
+        var comment = '';
+        if (m) comment = src.slice(0, m.index).replace(/[\[\]【】]/g, '').trim();
+        if (!m) m = /([A-Oa-o])\s*[-,，、]\s*(\d{1,2})(?!\d)/.exec(src) || /([A-Oa-o])(\d{1,2})(?!\d)/.exec(src);
+        if (!m) return null;
+        var col = m[1].toUpperCase().charCodeAt(0) - 65;
+        var row = parseInt(m[2], 10) - 1;
+        if (col < 0 || col > 14 || row < 0 || row > 14) return null;
+        var idx = row * 15 + col;
+        if (board[idx]) return { idx: -1, comment: comment };
+        return { idx: idx, comment: comment };
+      }
+      function gokuFinish(winner) {
+        goku.over = true; goku.winner = winner; goku.counted = true;
+        if (winner === 1) goku.score.u++;
+        else if (winner === 2) goku.score.a++;
+        else goku.score.d++;
+        var s = settings();
+        recordActivity('和' + s.charName + '下五子棋：' + (winner === 1 ? '你赢了' : winner === 2 ? s.charName + '赢了' : '和棋') + '（共 ' + goku.moves.length + ' 手）');
+        gokuPersist();
+      }
+      async function gokuAiTurn() {
+        if (!goku || goku.over || gokuThinking) return;
+        if (goku.moves.length % 2 === 0) return;
+        var s = settings();
+        if (!s.apiKey) {
+          gokuError = '还没填 API Key，TA 没法落子：去 Dock 里的设置填上 Key，再点「让 TA 再想想」。';
+          gokuRender();
+          return;
+        }
+        gokuThinking = true; gokuError = ''; gokuRender();
+        try {
+          var board = gokuBoard();
+          var built = gokuBuildPrompt(s, board);
+          var result = await callGokuModel(s, built.sys, built.user);
+          recordUsage(result.usage, s.model);
+          var parsed = gokuParseReply(result.text, board);
+          var idx, comment = '', fellBack = false;
+          if (parsed && parsed.idx >= 0) { idx = parsed.idx; comment = parsed.comment; }
+          else { idx = gokuFallbackMove(board); fellBack = true; if (parsed && parsed.comment) comment = parsed.comment; }
+          if (idx < 0) throw new Error('棋盘已经满了');
+          goku.moves.push(idx);
+          goku.lastFallback = fellBack;
+          if (comment) goku.comment = comment.slice(0, 80);
+          board[idx] = 2;
+          if (gokuWins(board, idx, 2)) gokuFinish(2);
+          else if (goku.moves.length >= 225) gokuFinish(3);
+          gokuPersist();
+        } catch (e) {
+          gokuError = 'TA 这一步没下出来（' + fetchFail(e) + '），点「让 TA 再想想」重试。';
+        } finally {
+          gokuThinking = false;
+          gokuRender();
+        }
+      }
+      function gokuUserPlace(idx) {
+        if (!goku || gokuThinking || goku.over) return;
+        if (goku.moves.length % 2 === 1) return;
+        var board = gokuBoard();
+        if (board[idx]) return;
+        goku.moves.push(idx);
+        gokuError = ''; goku.lastFallback = false;
+        board[idx] = 1;
+        if (gokuWins(board, idx, 1)) { gokuFinish(1); gokuRender(); return; }
+        if (goku.moves.length >= 225) { gokuFinish(3); gokuRender(); return; }
+        gokuPersist(); gokuRender();
+        gokuAiTurn();
+      }
+      function gokuNew() {
+        if (!goku || gokuThinking) return;
+        goku.moves = []; goku.over = false; goku.winner = 0; goku.counted = false; goku.lastFallback = false; goku.comment = '';
+        gokuError = '';
+        gokuPersist(); gokuRender();
+      }
+      function gokuUndo() {
+        if (!goku || gokuThinking || !goku.moves.length) return;
+        if (goku.over && goku.counted) {
+          if (goku.winner === 1) goku.score.u = Math.max(0, goku.score.u - 1);
+          else if (goku.winner === 2) goku.score.a = Math.max(0, goku.score.a - 1);
+          else if (goku.winner === 3) goku.score.d = Math.max(0, goku.score.d - 1);
+          goku.counted = false;
+        }
+        goku.over = false; goku.winner = 0; gokuError = ''; goku.lastFallback = false; goku.comment = '';
+        var n = (goku.moves.length % 2 === 0) ? 2 : 1;
+        goku.moves = goku.moves.slice(0, Math.max(0, goku.moves.length - n));
+        gokuPersist(); gokuRender();
+      }
+      function gokuRender() {
+        var boardEl = $('E-gomoku-board');
+        if (!boardEl || !goku) return;
+        var s = settings();
+        $('E-gomoku-charname').textContent = s.charName;
+        $('E-gomoku-score').textContent = '战绩 你 ' + goku.score.u + ' 胜 · ' + s.charName + ' ' + goku.score.a + ' 胜' + (goku.score.d ? ' · 和 ' + goku.score.d : '');
+        var board = gokuBoard();
+        var last = goku.moves.length ? goku.moves[goku.moves.length - 1] : -1;
+        var html = '';
+        for (var idx = 0; idx < 225; idx++) {
+          var r = Math.floor(idx / 15), c = idx % 15, st = '';
+          if (c === 0) st += '--gl:50%;';
+          if (c === 14) st += '--gr:50%;';
+          if (r === 0) st += '--gt:50%;';
+          if (r === 14) st += '--gb:50%;';
+          html += '<button type="button" class="E-gomoku-cell" data-goku-idx="' + idx + '" aria-label="' + gokuCoord(idx) + '"' + (st ? ' style="' + st + '"' : '') + '>' +
+            (board[idx] ? '<span class="E-gomoku-stone ' + (board[idx] === 1 ? 'black' : 'white') + (idx === last ? ' last' : '') + '"></span>' : '') + '</button>';
+        }
+        boardEl.innerHTML = html;
+        boardEl.classList.toggle('thinking', gokuThinking);
+        var statusEl = $('E-gomoku-status');
+        $('E-gomoku-retry').hidden = !gokuError;
+        statusEl.classList.toggle('err', !!gokuError);
+        if (gokuThinking) statusEl.textContent = s.charName + ' 正在想这一步…';
+        else if (gokuError) statusEl.textContent = gokuError;
+        else if (goku.over) statusEl.textContent = goku.winner === 1 ? '五子连珠，你赢了这一局！点「新对局」再来一局。' : goku.winner === 2 ? s.charName + ' 连成了五子，这局是 TA 赢了。点「新对局」再来一局。' : '棋盘下满了，和棋。点「新对局」再来一局。';
+        else if (!goku.moves.length) statusEl.textContent = '你执黑先行，点棋盘落子。';
+        else if (goku.lastFallback) statusEl.textContent = '轮到你了。（TA 刚才那步没说清落点，手机替 TA 选了一步，就是橙圈标出的白子。）';
+        else statusEl.textContent = '轮到你了。';
+        var cwrap = $('E-gomoku-comment');
+        if (goku.comment) {
+          cwrap.hidden = false;
+          $('E-gomoku-cname').textContent = s.charName;
+          $('E-gomoku-ctext').textContent = goku.comment;
+          avatarHTML($('E-gomoku-cav'), s.charName);
+        } else cwrap.hidden = true;
+        $('E-gomoku-undo').disabled = gokuThinking || !goku.moves.length;
+        $('E-gomoku-new').disabled = gokuThinking;
+      }
+      (function bindGomoku() {
+        var cols = $('E-gomoku-cols'), rowsEl = $('E-gomoku-rows');
+        if (cols && !cols.innerHTML) { var ch = ''; 'ABCDEFGHIJKLMNO'.split('').forEach(function (L) { ch += '<span>' + L + '</span>'; }); cols.innerHTML = ch; }
+        if (rowsEl && !rowsEl.innerHTML) { var rh = ''; for (var i = 1; i <= 15; i++) rh += '<span>' + i + '</span>'; rowsEl.innerHTML = rh; }
+        var boardEl = $('E-gomoku-board');
+        if (boardEl) boardEl.addEventListener('click', function (ev) {
+          var cell = ev.target && ev.target.closest ? ev.target.closest('[data-goku-idx]') : null;
+          if (cell) gokuUserPlace(parseInt(cell.getAttribute('data-goku-idx'), 10));
+        });
+        if ($('E-gomoku-new')) $('E-gomoku-new').addEventListener('click', gokuNew);
+        if ($('E-gomoku-undo')) $('E-gomoku-undo').addEventListener('click', gokuUndo);
+        if ($('E-gomoku-retry')) $('E-gomoku-retry').addEventListener('click', function () { gokuError = ''; gokuRender(); gokuAiTurn(); });
+      })();
 
       /* ================= 手机内容渲染 ================= */
       function paintAvatarImage(el, url) {
