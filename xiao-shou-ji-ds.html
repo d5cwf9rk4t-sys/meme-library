@@ -3,6 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="theme-color" content="#e6f3ec" />
+<link rel="manifest" href="xiao-shou-ji-ds.webmanifest" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>小手机 · DeepSeek 版</title>
@@ -1127,6 +1132,10 @@
                     </button>
                     <button type="button" class="Estrella-set-row" data-set-page="backup">
                       <span class="Estrella-set-row-main"><span class="Estrella-set-row-title">数据与备份</span><span class="Estrella-set-row-sub">导出 / 导入，记录不怕丢</span></span>
+                      <span class="Estrella-set-row-chev" aria-hidden="true">›</span>
+                    </button>
+                    <button type="button" class="Estrella-set-row" id="immersiveFsRow">
+                      <span class="Estrella-set-row-main"><span class="Estrella-set-row-title">沉浸全屏</span><span class="Estrella-set-row-sub">点一下进入全屏；或把本站添加到主屏幕，像 App 一样打开</span></span>
                       <span class="Estrella-set-row-chev" aria-hidden="true">›</span>
                     </button>
                     <button type="button" class="Estrella-set-row" data-set-page="adv">
@@ -5170,6 +5179,28 @@ renderBadge();
 renderStickerPanel();
 fitHome();
 setTimeout(fitHome, 400);
+})();
+</script>
+<script>
+(function () {
+  var row = document.getElementById('immersiveFsRow');
+  if (!row) return;
+  var TIP = '这个浏览器不让网页直接全屏。可以用浏览器菜单里的「添加到主屏幕」，以后从桌面图标打开，就是没有浏览器框的全屏效果。';
+  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  row.addEventListener('click', function () {
+    try {
+      if (isFs()) {
+        var exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document);
+        return;
+      }
+      var el = document.documentElement;
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) { alert(TIP); return; }
+      var p = req.call(el);
+      if (p && p.catch) p.catch(function () { alert(TIP); });
+    } catch (e) { alert(TIP); }
+  });
 })();
 </script>
 </body>
