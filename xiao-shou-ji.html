@@ -528,6 +528,106 @@
       .Estrella-wx-icon-btn:active { opacity: 0.55; }
       .Estrella-wx-icon-btn svg { width: 27px; height: 27px; fill: none; stroke: rgba(90, 158, 142, 0.8); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
       .Estrella-wx-icon-btn.on svg { stroke: var(--Estrella-glacier); }
+      /* 语音模式：输入框左边的按钮在麦克风 / 键盘之间换图标，中间换成「按住 说话」条 */
+      #E-voice-btn .ic-keyboard { display: none; }
+      .Estrella-wx-compose.voice-mode #E-voice-btn .ic-mic { display: none; }
+      .Estrella-wx-compose.voice-mode #E-voice-btn .ic-keyboard { display: block; }
+      .Estrella-wx-hold { display: none; }
+      .Estrella-detail-screen.Estrella-wx-chat-screen .Estrella-wx-compose.voice-mode .Estrella-wx-compose-input { display: none; }
+      .Estrella-detail-screen.Estrella-wx-chat-screen .Estrella-wx-compose.voice-mode .Estrella-wx-hold {
+        display: flex; flex: 1; height: 38px; min-width: 0;
+        align-items: center; justify-content: center;
+        appearance: none; cursor: pointer;
+        border: 1px solid rgba(90, 158, 142, 0.16); border-radius: 9px;
+        background: rgba(255, 255, 255, 0.75);
+        font: 14px sans-serif; color: #33524a; letter-spacing: 2px;
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+      }
+      .Estrella-wx-hold.recording { background: linear-gradient(135deg, var(--Estrella-glacier), var(--Estrella-lake)); border-color: transparent; color: #fff; }
+      .Estrella-wx-hold.recording.cancel { background: #b3543f; }
+
+      /* 录音反馈层（仿微信）：按住说话时盖住整个聊天区的暗色遮罩，中央气泡里的声波由
+         AnalyserNode 读同一路麦克风流的真实电平画出来——说话起伏、安静变平，一眼能确认在录。
+         底部左右两个弧形区是「取消 / 转文字」的落点，手指滑进去高亮，松手按落点处理。
+         遮罩不接手势（pointer-events: none），手势全程还在「按住 说话」条的指针捕获里。 */
+      #E-rec-overlay {
+        position: absolute; inset: 0; z-index: 60;
+        background: rgba(22, 34, 30, 0.78);
+        display: flex; flex-direction: column; align-items: center;
+        pointer-events: none; font-family: sans-serif;
+      }
+      #E-rec-overlay[hidden] { display: none; }
+      .E-rec-center {
+        margin-top: 24%; width: 100%; box-sizing: border-box; padding: 0 24px;
+        display: flex; flex-direction: column; align-items: center; gap: 13px;
+      }
+      #E-rec-bubble {
+        position: relative; max-width: 84%;
+        background: linear-gradient(135deg, var(--Estrella-glacier), var(--Estrella-lake));
+        border-radius: 16px; padding: 14px 18px 9px;
+        display: flex; flex-direction: column; align-items: center; gap: 5px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      }
+      #E-rec-bubble::after {
+        content: ''; position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%);
+        border: 8px solid transparent; border-top-color: var(--Estrella-lake); border-bottom: 0;
+      }
+      #E-rec-bubble.danger { background: linear-gradient(135deg, #c05a44, #b3543f); }
+      #E-rec-bubble.danger::after { border-top-color: #b3543f; }
+      #E-rec-bubble.totext { background: linear-gradient(135deg, #3f8574, var(--Estrella-glacier)); }
+      #E-rec-bubble.totext::after { border-top-color: var(--Estrella-glacier); }
+      #E-rec-canvas { width: 200px; height: 54px; display: block; }
+      #E-rec-live-text {
+        display: none; width: 100%; max-height: 62px; overflow-y: auto; scrollbar-width: none;
+        font: 13px/1.6 sans-serif; color: #fff; text-align: center; overflow-wrap: anywhere;
+      }
+      #E-rec-live-text::-webkit-scrollbar { width: 0; }
+      #E-rec-time { font: 12px sans-serif; color: rgba(255, 255, 255, 0.88); letter-spacing: 1px; }
+      #E-rec-status { font: 15px sans-serif; color: #fff; letter-spacing: 2px; min-height: 21px; }
+      #E-rec-status.danger { color: #ffa08c; font-weight: 600; }
+      .E-rec-hint { font: 11px sans-serif; color: rgba(255, 255, 255, 0.55); letter-spacing: 1px; }
+      .E-rec-zones {
+        margin-top: auto; width: 100%; box-sizing: border-box;
+        display: flex; gap: 40px; align-items: flex-end;
+        padding: 0 20px calc(88px + env(safe-area-inset-bottom));
+      }
+      .E-rec-zone {
+        flex: 1; height: 92px;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 50% 50% 14px 14px / 64px 64px 14px 14px;
+        color: rgba(255, 255, 255, 0.85); font: 14px sans-serif; letter-spacing: 3px;
+        transition: background 0.15s, transform 0.15s;
+      }
+      #E-rec-zone-cancel.on { background: rgba(179, 84, 63, 0.9); color: #fff; transform: scale(1.05); }
+      #E-rec-zone-text.on { background: rgba(90, 158, 142, 0.92); color: #fff; transform: scale(1.05); }
+
+      /* 聊天里的语音条：微信式，时长越长条越宽，点一下播放 / 再点暂停，播放时声波一格格亮起来 */
+      .Estrella-wx-voice {
+        display: flex; align-items: center; gap: 8px; cursor: pointer;
+        appearance: none; text-align: left; font-family: sans-serif;
+      }
+      .Estrella-wx-voice svg { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .Estrella-wx-me .Estrella-wx-voice { flex-direction: row-reverse; }
+      .Estrella-wx-me .Estrella-wx-voice svg { transform: scaleX(-1); }
+      .Estrella-wx-voice .wv { opacity: 0.3; }
+      .Estrella-wx-voice.playing .wv1 { animation: EWvPulse 0.9s ease-in-out infinite; }
+      .Estrella-wx-voice.playing .wv2 { animation: EWvPulse 0.9s ease-in-out 0.3s infinite; }
+      @keyframes EWvPulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .Estrella-wx-voice.playing .wv1, .Estrella-wx-voice.playing .wv2 { animation: none; opacity: 1; } }
+      /* 语音转文字：语音条下面一个小小的「转文字」，点开是这条语音的转写原文（仿微信） */
+      .Estrella-wx-voice-toggle {
+        appearance: none; border: none; background: none; cursor: pointer; padding: 2px 4px; min-height: 24px;
+        font: 11px sans-serif; color: rgba(90, 158, 142, 0.62); letter-spacing: 1px;
+      }
+      .Estrella-wx-voice-toggle:active { opacity: 0.55; }
+      .Estrella-wx-voice-text {
+        display: none; max-width: 100%;
+        padding: 7px 10px; border-radius: 8px;
+        background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(90, 158, 142, 0.12);
+        font: 12.5px/1.65 sans-serif; color: #3d5a51; white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .Estrella-wx-voice-text.on { display: block; }
 
       /* 待发送照片条（QQ 式）：选好的照片先挂在输入栏上方，配好文字再一起发；每张右上角 × 可撤下 */
       .Estrella-wx-pending { display: none; }
@@ -866,7 +966,12 @@
                 </div>
                 <div class="Estrella-wx-pending" id="E-pending-photos"></div>
                 <form class="Estrella-wx-compose" id="Estrella-wx-compose">
+                  <button type="button" class="Estrella-wx-icon-btn" id="E-voice-btn" aria-label="语音">
+                    <svg class="ic-mic" viewBox="0 0 24 24"><rect x="9" y="2.8" width="6" height="11" rx="3"/><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.6V21M8.6 21h6.8"/></svg>
+                    <svg class="ic-keyboard" viewBox="0 0 24 24"><rect x="2.8" y="6" width="18.4" height="12" rx="2"/><path d="M6.8 9.8h.01M11 9.8h.01M15.2 9.8h.01M17.4 9.8h.01M6.8 14h.01M17.4 14h.01M9.8 14h4.4"/></svg>
+                  </button>
                   <input class="Estrella-wx-compose-input" id="E-compose-input" type="text" placeholder="发消息…" autocomplete="off" enterkeyhint="send" />
+                  <button type="button" class="Estrella-wx-hold" id="E-hold-talk">按住 说话</button>
                   <button type="button" class="Estrella-wx-icon-btn" id="E-emoji-btn" aria-label="表情">
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.6h.01M15 9.6h.01"/></svg>
                   </button>
@@ -885,6 +990,10 @@
                 <div class="Estrella-wx-panel-area" id="E-panel-plus">
                   <div class="Estrella-wx-plus-panel">
                     <div class="Estrella-wx-plus-grid">
+                      <button type="button" class="Estrella-wx-plus-item" id="E-plus-voice">
+                        <span class="Estrella-wx-plus-box"><svg viewBox="0 0 24 24"><rect x="9" y="2.8" width="6" height="11" rx="3"/><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.6V21M8.6 21h6.8"/></svg></span>
+                        <span>语音</span>
+                      </button>
                       <button type="button" class="Estrella-wx-plus-item" id="E-plus-photo">
                         <span class="Estrella-wx-plus-box"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 15.5l-4.5-4.5L7 20"/></svg></span>
                         <span>照片</span>
@@ -904,6 +1013,21 @@
                       <button type="button" class="Estrella-wx-draw-go" id="E-draw-go">画</button>
                     </div>
                     <div class="Estrella-wx-draw-hint">写好点「画」，TA 会把画好的图直接发到聊天里，图也会存进相册。在聊天里直接说「画一张……」也可以。</div>
+                  </div>
+                </div>
+                <div id="E-rec-overlay" hidden aria-hidden="true">
+                  <div class="E-rec-center">
+                    <div id="E-rec-bubble">
+                      <canvas id="E-rec-canvas" width="400" height="108"></canvas>
+                      <div id="E-rec-live-text"></div>
+                      <div id="E-rec-time">0″</div>
+                    </div>
+                    <div id="E-rec-status">松手 发送</div>
+                    <div class="E-rec-hint">手指上滑，滑到左边取消 · 滑到右边转文字</div>
+                  </div>
+                  <div class="E-rec-zones">
+                    <div class="E-rec-zone" id="E-rec-zone-cancel">取消</div>
+                    <div class="E-rec-zone" id="E-rec-zone-text">转文字</div>
                   </div>
                 </div>
               </div>
@@ -1037,7 +1161,7 @@
                       <option value="gemini-4-argon">gemini-4-argon</option>
                       <option value="gemini-4-neon">gemini-4-neon</option>
                       <option value="gemini-4-carbon">gemini-4-carbon</option>
-                      <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                      <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
                       <option value="custom">自定义模型名…</option>
                     </select>
                   </div>
@@ -1242,8 +1366,16 @@
       function fmtHMFromTs(ts) { var d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
       function fmtShort(ts) { var d = new Date(ts); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
       function msgTimePrefix(ts) { return '[' + fmtFull(new Date(ts)) + '] '; }
+      /* 语音消息在历史里用的文字：原声只在发送那一轮附给模型，之后的轮次只带转写文字，不再重发音频 */
+      function voiceHistoryText(m) {
+        var vt = (m && typeof m.voiceText === 'string') ? m.voiceText.trim() : '';
+        return vt ? '[语音转文字] ' + vt : '[语音消息]';
+      }
+      function msgApiText(m) {
+        return (m && m.voice) ? voiceHistoryText(m) : (m ? m.text : '');
+      }
       function withTimePrefix(m) {
-        return (m && typeof m.ts === 'number' && isFinite(m.ts)) ? msgTimePrefix(m.ts) + m.text : (m ? m.text : '');
+        return (m && typeof m.ts === 'number' && isFinite(m.ts)) ? msgTimePrefix(m.ts) + msgApiText(m) : msgApiText(m);
       }
 
       /* ================= 状态 ================= */
@@ -2356,7 +2488,7 @@ var BUILTIN_STICKER_DATA = {
         state.unread = 0;
         renderBadge();
         renderChat();
-        setTimeout(function () { $('E-compose-input').focus(); }, 380);
+        setTimeout(function () { if (typeof voiceMode === 'undefined' || !voiceMode) $('E-compose-input').focus(); }, 380);
       }
       function exitChat(backHome) {
         state.inChat = false;
@@ -2542,6 +2674,26 @@ var BUILTIN_STICKER_DATA = {
 
 /* ================= 直聊渲染 ================= */
 var chatEl = $('Estrella-wx-chat-content');
+/* 语音条下面的「转文字」：有转写才挂，点开看这条语音说了什么；转写是发送后异步补上的，也能后挂到已经渲染好的那一行上 */
+function addVoiceTranscript(body, m) {
+if (!body || !m || typeof m.voiceText !== 'string' || !m.voiceText.trim()) return;
+if (body.querySelector('.Estrella-wx-voice-toggle')) return;
+var tg = document.createElement('button');
+tg.type = 'button';
+tg.className = 'Estrella-wx-voice-toggle';
+tg.textContent = '转文字';
+var panel = document.createElement('div');
+panel.className = 'Estrella-wx-voice-text';
+panel.textContent = m.voiceText.trim();
+tg.addEventListener('click', function () {
+var on = panel.classList.toggle('on');
+tg.textContent = on? '收起': '转文字';
+chatEl.scrollTop = chatEl.scrollHeight;
+});
+var tsEl = body.querySelector('.Estrella-wx-bubble-ts');
+body.insertBefore(tg, tsEl || null);
+body.insertBefore(panel, tsEl || null);
+}
 function bubbleRow(m) {
 var who = m.who, text = m.text, ts = m.ts;
 var s = settings();
@@ -2570,7 +2722,22 @@ body.appendChild(nm);
    图文一条的消息：图片（可多张）下面再跟一个文字气泡；纯图片的 text 是占位「[图片]」，不显示 */
 var st = m.sticker? findSticker(m.sticker): null;
 var mImgs = st? []: msgImages(m);
-if (st || mImgs.length) {
+if (m.voice) {
+/* 语音条：没有文字气泡，就是一条能点的语音；时长越长条越宽（微信的规矩），点一下播放、再点暂停 */
+var vdur = (typeof m.voiceDur === 'number' && isFinite(m.voiceDur) && m.voiceDur > 0)? Math.round(m.voiceDur): 1;
+var vbub = document.createElement('button');
+vbub.type = 'button';
+vbub.className = 'Estrella-wx-bubble Estrella-wx-voice';
+vbub.style.minWidth = Math.min(64 + vdur * 2.4, 196) + 'px';
+vbub.setAttribute('aria-label', '语音 ' + vdur + ' 秒，点一下播放');
+vbub.setAttribute('data-voice-ts', String(m.ts || ''));
+vbub.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.6V5.4L7.5 9.5H4z"/><path class="wv wv1" d="M15.2 9.8a3.4 3.4 0 0 1 0 4.4"/><path class="wv wv2" d="M17.8 7.2a7 7 0 0 1 0 9.6"/></svg><span>' + vdur + '″</span>';
+(function (btn, src) {
+btn.addEventListener('click', function () { toggleVoicePlay(btn, src); });
+})(vbub, m.voice);
+body.appendChild(vbub);
+addVoiceTranscript(body, m);
+} else if (st || mImgs.length) {
 var media = document.createElement('div');
 media.className = 'Estrella-wx-media' + (st? ' sticker': '') + (m.generated? ' generated': '') + (mImgs.length > 1? ' multi': '');
 if (st) {
@@ -2722,6 +2889,7 @@ function persistUsage() { try { localStorage.setItem(USAGE_KEY, JSON.stringify(u
 /* 定价：美元 / 百万 token（输入 / 输出 / 缓存读）
    Argon 与 Carbon 同价：2026 年 12 月 1 日前 2 / 10 / 0.1，12 月 1 日起自动切到 4 / 20 / 0.2；
    Neon 固定 3 / 15 / 0.15（缓存为输入价的 95% 折扣），不变。
+   Hydrogen 固定 1.5 / 7.5 / 0.075，不变。
    DeepSeek 按官网价：deepseek-chat 与 deepseek-reasoner 都是 0.28 / 0.42 / 0.028。
    没有单独定价的模型按 Argon 价估算。 */
 var PRICE_SWITCH_TS = new Date('2026-12-01T00:00:00+08:00').getTime();
@@ -2744,6 +2912,7 @@ return builtinPriceFor(model, when);
 function builtinPriceFor(model, when) {
 var t = (typeof when === 'number')? when: Date.now();
 if (model === 'gemini-4-neon') return { pin: 3, pout: 15, pcache: 0.15, estimated: false};
+if (model === 'gemini-4-hydrogen') return { pin: 1.5, pout: 7.5, pcache: 0.075, estimated: false};
 if (model === 'deepseek-chat' || model === 'deepseek-reasoner') return { pin: 0.28, pout: 0.42, pcache: 0.028, estimated: false};
 if (model === 'gemini-4-argon' || model === 'gemini-4-carbon') {
 return (t >= PRICE_SWITCH_TS)? { pin: 4, pout: 20, pcache: 0.2, estimated: false}: { pin: 2, pout: 10, pcache: 0.1, estimated: false};
@@ -2953,6 +3122,11 @@ p += '你们正在微信上聊天。像真人发微信一样回复：简短、�
 '只使用你能知道的信息，不要替对方说话、不要替对方做决定。\n' +
 '她有时会直接发照片给你，照片就附在她的消息里，你能看清照片里的内容——就着照片里的东西自然地回应，像真人收到照片那样聊，不要说「我看到你发的图片了」这类话。\n' +
 '现在是' + fmtFull(new Date()) + '。每条消息开头方括号里的时间是那条消息的发送时间，最新一条消息的时间就是现在；你可以据此判断现在是白天还是深夜、距上次聊天过了多久，回复时自然地体现出来（比如深夜提醒早点睡、隔了很久才回复就别装作一直在聊）。回复时不要在你的消息前面加时间或方括号，时间戳由手机自动显示。';
+if (s.provider === 'gemini') {
+p += '她有时会直接发语音消息给你，语音就附在她的消息里，你能听清她说的话——就着她说的内容自然地回应，像真人收到语音那样聊，不要说「我听到你的语音了」这类话，也不要把她的话逐字复述出来。更早的语音在记录里会写成[语音转文字]加上她说的话，那也是她亲口说的，照常记得就行。';
+} else {
+p += '她有时会发语音消息，手机会先把语音转成文字再发给你，标着[语音转文字]的就是她在语音里说的话——就着她说的内容自然地回应，像真人收到语音那样聊，不要把她的话逐字复述出来。';
+}
 if (s.provider === 'gemini' && webSearchEnabled) {
 p += '你有联网搜索的能力：遇到需要最新消息、实时信息，或者你不确定的事实时，可以自己联网查了再回答，不用先问她。回复里不要贴网址、不要标注来源出处，就像平时聊天一样自然地说查到的内容；你搜了什么、来源是哪些网页，手机会单独记到历史里，不用你操心。';
 }
@@ -3024,16 +3198,21 @@ var mm = /^data:([^;,]+);base64,([\s\S]+)$/.exec(String(dataUrl || ''));
 if (!mm) return null;
 return { inlineData: { mimeType: mm[1], data: mm[2] } };
 }
-async function callModel(s, historyMsgs, userText, maxTokens, timeAware, userImages, useSearch) {
+async function callModel(s, historyMsgs, userText, maxTokens, timeAware, userImages, useSearch, userVoice) {
 var sys = buildSystemPrompt(s);
 if (s.provider === 'gemini') {
 var contents = historyMsgs.map(function (m) {
 var parts = [{ text: timeAware? withTimePrefix(m): m.text}];
-if (m.who === 'user') msgImages(m).forEach(function (src) { var hip = inlineDataPart(src); if (hip) parts.push(hip); });
+if (m.who === 'user') {
+msgImages(m).forEach(function (src) { var hip = inlineDataPart(src); if (hip) parts.push(hip); });
+/* 历史里的语音不再重发原声：说了什么已经并进上面的文字（[语音转文字] …），原声只在发送那一轮附上 */
+}
 return { role: m.who === 'user'? 'user': 'model', parts: parts};
 });
 var lastParts = [{ text: timeAware? msgTimePrefix(Date.now()) + userText: userText}];
 (userImages || []).forEach(function (src) { var ip = inlineDataPart(src); if (ip) lastParts.push(ip); });
+/* 这一条带的语音：四系列是多模态入口，音频直接以 inlineData 跟文字一起发过去，模型能听 */
+if (userVoice) { var uvp = inlineDataPart(userVoice); if (uvp) lastParts.push(uvp); }
 contents.push({ role: 'user', parts: lastParts});
 var genCfg = { maxOutputTokens: maxTokens || 2048, thinkingConfig: { thinkingLevel: s.thinking }};
 var geminiBody = { systemInstruction: { parts: [{ text: sys}]}, contents: contents, generationConfig: genCfg};
@@ -3203,7 +3382,10 @@ return t;
 function estimateContext(s) {
 var total = estTokens(buildSystemPrompt(s)) + 40;
 for (var i = ctxSummary.covered; i < state.chat.length; i++) {
-total += estTokens(withTimePrefix(state.chat[i])) + 8 + msgImages(state.chat[i]).length * 300;
+var vm = state.chat[i];
+/* 语音只有最新一条会附原声，粗估它的音频开销；更早的语音只剩转写文字，已算在 withTimePrefix 里 */
+var vExtra = (vm.voice && i === state.chat.length - 1)? Math.round((vm.voiceDur || 3) * 30): 0;
+total += estTokens(withTimePrefix(vm)) + 8 + msgImages(vm).length * 300 + vExtra;
 }
 return total;
 }
@@ -3211,7 +3393,7 @@ async function callSummarize(s, oldSummary, msgs) {
 var transcript = msgs.map(function (m) {
 var who = m.who === 'user'? state.directInfo.userName: s.charName;
 var when = (typeof m.ts === 'number' && isFinite(m.ts))? fmtShort(m.ts) + ' ': '';
-return when + who + '：' + m.text;
+return when + who + '：' + msgApiText(m);
 }).join('\n');
 var instr = '你负责把微信聊天记录压缩成一份「前情提要」。用简洁的中文写成连贯的摘要，保留关键信息：发生过的重要事件、双方的约定与计划、提到的人名和地点、喜好与习惯、关系上的重要变化、还没聊完的话题。不要编造记录里没有的内容，不要加评价。如果给了已有的前情提要，把它和新记录合并成一份新的完整提要，去掉重复。只输出提要正文，不要标题，不要解释。';
 var userContent = (oldSummary? '【已有的前情提要】\n' + oldSummary + '\n\n': '') + '【需要并入提要的聊天记录】\n' + transcript;
@@ -3340,7 +3522,7 @@ renderSpending();
 renderWxList();
 }
 /* 用户消息（文字 / 表情 / 照片）追加完之后，统一走这里请 TA 回复；userImages 是这条消息带的图片数组 */
-async function requestReply(apiText, userImages) {
+async function requestReply(apiText, userImages, userVoice) {
 var s = settings();
 if (!s.apiKey) {
 chatEl.appendChild(noteEl('还没填 API Key：点桌面下方 Dock 里的「设置」填上 Key，就能真的聊起来。'));
@@ -3353,7 +3535,7 @@ showTyping();
 try {
 await maybeCompress(s);
 var history = state.chat.slice(ctxSummary.covered, -1);
-var result = await callModel(s, history, apiText, 2048, true, userImages, webSearchEnabled && s.provider === 'gemini');
+var result = await callModel(s, history, apiText, 2048, true, userImages, webSearchEnabled && s.provider === 'gemini', userVoice);
 hideTyping();
 recordUsage(result.usage, s.model);
 /* 这一轮真联网搜了：关键词和来源只记进历史页，聊天正文里不出现 */
@@ -3546,6 +3728,490 @@ stickerStore.custom.push({ id: 'u' + Date.now().toString(36) + Math.floor(Math.r
 chain.then(function () { persistStickers(); renderStickerPanel(); });
 });
 
+/* ================= 发语音（她发给 TA） =================
+   微信式按住说话：输入框左边的麦克风按钮切到语音模式，中间换成「按住 说话」条，
+   按住录、松开发送，最长 60 秒，不到 1 秒不发。录音中盖一层仿微信的暗色遮罩：中央
+   气泡里的声波由 AnalyserNode 读同一路麦克风的真实电平驱动，整段没检测到声音就提示
+   没录上并丢弃；手指上滑后滑进底部左区是取消、滑进右区是转文字（不发语音条、转成
+   文字发送），落在中间松手才是正常发语音条。
+   录到的音频先转成 16kHz 单声道 WAV 再存进聊天记录：WAV 是 Gemini 明确支持的音频格式，
+   哪个浏览器录的都统一成这一种，播放也不挑浏览器。发送时音频以 inlineData 跟文字一起
+   发给 Gemini（四系列多模态入口能听）；同时再请模型把这条语音转写成文字存下来——之后的
+   对话里这条只带转写、不再重发原声烧 token，语音条下面也能点「转文字」看她说了什么。
+   换成听不了音频的接口（DeepSeek 等）时，录音的同时用浏览器自带的语音识别把话转成文字，
+   按文字发过去；识别不可用又没转成文字时留一条提示说清，不静默失败。
+   语音和照片一样存 IndexedDB，备份导出也带着走（转写文字跟着语音一起存）。 */
+var voiceMode = false;
+function setVoiceMode(on) {
+voiceMode = !!on;
+var form = $('Estrella-wx-compose');
+if (form) form.classList.toggle('voice-mode', voiceMode);
+var vb = $('E-voice-btn');
+if (vb) vb.setAttribute('aria-label', voiceMode? '键盘': '语音');
+if (voiceMode) {
+closePanels();
+var inp = $('E-compose-input');
+if (inp) inp.blur();
+} else {
+var inp2 = $('E-compose-input');
+if (inp2) inp2.focus();
+}
+}
+$('E-voice-btn').addEventListener('click', function () { setVoiceMode(!voiceMode); });
+$('E-plus-voice').addEventListener('click', function () { setVoiceMode(true); });
+
+/* ---------- 语音播放（同一时间只放一条，点正在放的那条是暂停） ---------- */
+var voiceAudio = null;
+var voiceBtnNow = null;
+function stopVoicePlay() {
+if (voiceAudio) { try { voiceAudio.pause(); } catch (e) {} voiceAudio = null; }
+if (voiceBtnNow) { voiceBtnNow.classList.remove('playing'); voiceBtnNow = null; }
+}
+function toggleVoicePlay(btn, src) {
+if (voiceBtnNow === btn && voiceAudio) { stopVoicePlay(); return; }
+stopVoicePlay();
+var au = new Audio(src);
+voiceAudio = au;
+voiceBtnNow = btn;
+btn.classList.add('playing');
+au.addEventListener('ended', function () { if (voiceAudio === au) stopVoicePlay(); });
+au.addEventListener('error', function () { if (voiceAudio === au) stopVoicePlay(); });
+var pr = au.play();
+if (pr && pr.catch) pr.catch(function () { if (voiceAudio === au) stopVoicePlay(); });
+}
+
+/* ---------- 录音 ---------- */
+var holdBtn = $('E-hold-talk');
+var rec = null;
+function resetHold() {
+if (!holdBtn) return;
+holdBtn.classList.remove('recording');
+holdBtn.classList.remove('cancel');
+holdBtn.textContent = '按住 说话';
+}
+function voiceNote(text) {
+var n = noteEl(text);
+chatEl.appendChild(n);
+chatEl.scrollTop = chatEl.scrollHeight;
+setTimeout(function () { if (n.parentNode) n.remove(); }, 3600);
+}
+function holdLabel() { updateRecUI(); }
+/* ---------- 录音反馈层（仿微信遮罩） ----------
+   声波只由 AnalyserNode 读同一路麦克风流的真实电平驱动：peakAbs 记整段的最大振幅，
+   松手时拿它做无声检测；AudioContext 起不来或一直挂起时 peakAbs 保持 -1（未知），
+   无声检测就跳过，不拦正常发送。气泡里的实时文字只有非 Gemini 分支才有（那边本来就
+   在跑浏览器语音识别）；Gemini 分支不启动识别，气泡里只有声波，不假装有文字。 */
+function showRecOverlay() {
+var ov = $('E-rec-overlay');
+if (!ov) return;
+ov.hidden = false;
+var lt = $('E-rec-live-text');
+if (lt) { lt.textContent = ''; lt.style.display = 'none'; }
+updateRecUI();
+}
+function hideRecOverlay() {
+var ov = $('E-rec-overlay');
+if (ov) ov.hidden = true;
+}
+function updateRecUI() {
+if (!rec || !rec.t0 || !holdBtn) return;
+var sec = Math.floor((Date.now() - rec.t0) / 1000);
+var target = rec.target || 'send';
+holdBtn.classList.add('recording');
+holdBtn.classList.toggle('cancel', target === 'cancel');
+holdBtn.textContent = target === 'cancel' ? '松开手指，取消发送' : (target === 'text' ? '松开 转文字' : ('松开 发送 · ' + sec + '″'));
+var tm = $('E-rec-time');
+if (tm) tm.textContent = sec + '″';
+var bub = $('E-rec-bubble');
+if (bub) {
+bub.classList.toggle('danger', target === 'cancel');
+bub.classList.toggle('totext', target === 'text');
+}
+var zc = $('E-rec-zone-cancel');
+if (zc) zc.classList.toggle('on', target === 'cancel');
+var zt = $('E-rec-zone-text');
+if (zt) zt.classList.toggle('on', target === 'text');
+var st = $('E-rec-status');
+if (st) {
+st.classList.toggle('danger', target === 'cancel');
+if (target === 'cancel') st.textContent = '松手 取消';
+else if (target === 'text') st.textContent = '松手 转文字';
+else if (sec >= 55) st.textContent = '即将自动发送';
+else st.textContent = '松手 发送';
+}
+}
+/* 手指落点：先上滑一段才开始认区（免得按下瞬间就误触），之后按坐标命中哪个弧形区算哪个 */
+function recTargetAt(x, y) {
+if (!rec || (rec.startY - y) < 18) return 'send';
+function hit(el) {
+if (!el) return false;
+var r = el.getBoundingClientRect();
+return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 16 && y <= r.bottom + 24;
+}
+if (hit($('E-rec-zone-cancel'))) return 'cancel';
+if (hit($('E-rec-zone-text'))) return 'text';
+return 'send';
+}
+function drawWave(R) {
+var cv = $('E-rec-canvas');
+if (!cv) return;
+var ctx = cv.getContext('2d');
+if (!ctx) return;
+ctx.clearRect(0, 0, cv.width, cv.height);
+var bars = R.wave || [];
+var bw = 5, gap = 4, mid = cv.height / 2;
+ctx.fillStyle = 'rgba(255,255,255,0.92)';
+for (var i = 0; i < bars.length; i++) {
+var d = Math.min(1, bars[i] * 3.2);
+var h = 6 + d * (cv.height - 16);
+var x = i * (bw + gap);
+ctx.beginPath();
+if (ctx.roundRect) ctx.roundRect(x, mid - h / 2, bw, h, bw / 2); else ctx.rect(x, mid - h / 2, bw, h);
+ctx.fill();
+}
+}
+function syncRecLiveText(R) {
+var el = $('E-rec-live-text');
+if (!el) return;
+var t = ((R.liveText || '') + (R.liveInterim || '')).trim();
+if (el.textContent !== t) el.textContent = t;
+el.style.display = t ? 'block' : 'none';
+if (t) el.scrollTop = el.scrollHeight;
+}
+function startWave(R, stream) {
+try {
+var AC = window.AudioContext || window.webkitAudioContext;
+if (!AC) return;
+var actx = new AC();
+var srcNode = actx.createMediaStreamSource(stream);
+var an = actx.createAnalyser();
+an.fftSize = 1024;
+srcNode.connect(an);
+R.actx = actx;
+R.analyser = an;
+R.wave = [];
+R.lastBar = 0;
+var buf = new Uint8Array(an.fftSize);
+function frame(ts) {
+if (rec !== R) return;
+if (actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
+an.getByteTimeDomainData(buf);
+var sum = 0, peak = 0;
+for (var i = 0; i < buf.length; i++) {
+var v = (buf[i] - 128) / 128;
+sum += v * v;
+var a = Math.abs(v);
+if (a > peak) peak = a;
+}
+if (actx.state === 'running' && peak > R.peakAbs) R.peakAbs = peak;
+var rms = Math.sqrt(sum / buf.length);
+if (!R.lastBar || ts - R.lastBar >= 45) {
+R.lastBar = ts;
+R.wave.push(rms);
+if (R.wave.length > 44) R.wave.shift();
+drawWave(R);
+}
+syncRecLiveText(R);
+R.raf = requestAnimationFrame(frame);
+}
+R.raf = requestAnimationFrame(frame);
+} catch (e) {}
+}
+function stopWave(R) {
+if (!R) return;
+if (R.raf) { try { cancelAnimationFrame(R.raf); } catch (e) {} R.raf = 0; }
+if (R.actx) { try { R.actx.close(); } catch (e) {} R.actx = null; }
+R.analyser = null;
+}
+/* 转文字落点：不发语音条，把这条按文字发出去（和手打一条消息完全同路） */
+function sendTextMessage(text) {
+var t = String(text || '').trim();
+if (!t) return;
+var msg = { who: 'user', text: t, ts: Date.now() };
+state.chat.push(msg);
+persistChat();
+chatEl.appendChild(bubbleRow(msg));
+chatEl.scrollTop = chatEl.scrollHeight;
+renderWxList();
+requestReply(t);
+}
+function pickRecMime() {
+var cands = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+for (var i = 0; i < cands.length; i++) {
+try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+}
+return '';
+}
+function blobToDataUrl(blob) {
+return new Promise(function (resolve) {
+var r = new FileReader();
+r.onload = function () { resolve(String(r.result)); };
+r.onerror = function () { resolve(null); };
+r.readAsDataURL(blob);
+});
+}
+/* 录音转 16kHz 单声道 WAV：解码 → 离线重采样 → 16 位 PCM 封装。转不动返回 null，外面退回原始录音 */
+async function audioBlobToWavDataUrl(blob) {
+try {
+var AC = window.AudioContext || window.webkitAudioContext;
+if (!AC || typeof OfflineAudioContext === 'undefined') return null;
+var buf = await blob.arrayBuffer();
+var ctx = new AC();
+var decoded;
+try { decoded = await ctx.decodeAudioData(buf); } finally { try { ctx.close(); } catch (e) {} }
+var rate = 16000;
+var len = Math.max(1, Math.round(decoded.duration * rate));
+var off = new OfflineAudioContext(1, len, rate);
+var srcNode = off.createBufferSource();
+srcNode.buffer = decoded;
+srcNode.connect(off.destination);
+srcNode.start();
+var rendered = await off.startRendering();
+var data = rendered.getChannelData(0);
+var pcm = new DataView(new ArrayBuffer(44 + data.length * 2));
+function wstr(off2, s) { for (var i = 0; i < s.length; i++) pcm.setUint8(off2 + i, s.charCodeAt(i)); }
+wstr(0, 'RIFF'); pcm.setUint32(4, 36 + data.length * 2, true); wstr(8, 'WAVE'); wstr(12, 'fmt ');
+pcm.setUint32(16, 16, true); pcm.setUint16(20, 1, true); pcm.setUint16(22, 1, true);
+pcm.setUint32(24, rate, true); pcm.setUint32(28, rate * 2, true); pcm.setUint16(32, 2, true); pcm.setUint16(34, 16, true);
+wstr(36, 'data'); pcm.setUint32(40, data.length * 2, true);
+for (var j = 0; j < data.length; j++) {
+var v = Math.max(-1, Math.min(1, data[j]));
+pcm.setInt16(44 + j * 2, v < 0 ? v * 0x8000 : v * 0x7FFF, true);
+}
+return await blobToDataUrl(new Blob([pcm.buffer], { type: 'audio/wav' }));
+} catch (e) { return null; }
+}
+function finishRecording() {
+var R = rec;
+rec = null;
+resetHold();
+hideRecOverlay();
+stopWave(R);
+if (!R) return;
+if (R.stream) R.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+stopLiveRecognize(R);
+var liveText = ((R.liveText || '') + (R.liveInterim || '')).trim();
+var action = R.action || (R.wantSend ? 'send' : 'cancel');
+if (action === 'cancel') return;
+var dur = (Date.now() - R.t0) / 1000;
+if (dur < 1) { voiceNote('说话时间太短，没发出去。'); return; }
+/* 无声检测：整段的最大振幅接近 0 说明麦克风根本没收到声音，不静默发出一条空语音 */
+if (typeof R.peakAbs === 'number' && R.peakAbs >= 0 && R.peakAbs < 0.02) {
+voiceNote('没检测到声音，可能没录上，再试一次。');
+return;
+}
+var secs = Math.max(1, Math.round(dur));
+var blob = new Blob(R.chunks, { type: (R.mr && R.mr.mimeType) || 'audio/webm' });
+if (action === 'text') { finishAsText(blob, secs, liveText); return; }
+audioBlobToWavDataUrl(blob).then(function (wav) {
+if (wav) { sendVoiceMessage(wav, secs, liveText); return; }
+blobToDataUrl(blob).then(function (du) {
+if (du) sendVoiceMessage(du, secs, liveText);
+else voiceNote('这条语音没存下来，再试一次。');
+});
+});
+}
+/* 松手落在「转文字」区：走已有转写通路把这条变成文字发送；实在转不出来就说明情况、按语音发出，不丢话 */
+function finishAsText(blob, secs, liveText) {
+var s = settings();
+if (s.provider !== 'gemini') {
+if (liveText) { sendTextMessage(liveText); return; }
+voiceNote('没能转成文字，这条还是按语音发了。');
+audioBlobToWavDataUrl(blob).then(function (wav) {
+if (wav) { sendVoiceMessage(wav, secs, liveText); return; }
+blobToDataUrl(blob).then(function (du) {
+if (du) sendVoiceMessage(du, secs, liveText);
+else voiceNote('这条语音没存下来，再试一次。');
+});
+});
+return;
+}
+audioBlobToWavDataUrl(blob).then(function (wav) {
+if (wav) { transcribeThenText(wav, secs); return; }
+blobToDataUrl(blob).then(function (du) {
+if (du) transcribeThenText(du, secs);
+else voiceNote('这条语音没存下来，再试一次。');
+});
+});
+}
+function transcribeThenText(dataUrl, secs) {
+transcribeVoice(dataUrl, settings()).then(function (txt) {
+if (txt) { sendTextMessage(txt); return; }
+voiceNote('没能转成文字，这条还是按语音发了。');
+sendVoiceMessage(dataUrl, secs, '');
+});
+}
+function stopRecording(action) {
+if (!rec || !rec.mr) return;
+rec.action = (action === 'cancel' || action === 'text') ? action : 'send';
+rec.wantSend = rec.action !== 'cancel';
+hideRecOverlay();
+if (rec.timer) { clearInterval(rec.timer); rec.timer = null; }
+try { rec.mr.stop(); } catch (e) { finishRecording(); }
+}
+/* 把一条语音转写成文字：单独请聊天模型听一遍，只回转写原文。转写这笔花费照常记账。
+   听不清、接口出错都返回 null，外面按没有转写处理，不拦着聊天。 */
+async function transcribeVoice(dataUrl, s) {
+try {
+var part = inlineDataPart(dataUrl);
+if (!part) return null;
+var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(s.model) + ':generateContent', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.apiKey },
+body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: '把这段语音里的内容逐字转写成文字。只输出她说的话本身：不要加引号，不要加任何说明、标题或前缀；实在听不清就只输出[听不清]。' }, part] }], generationConfig: { maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: 'LOW' } } })
+});
+var bodyText = await res.text();
+if (!res.ok) return null;
+var data = JSON.parse(bodyText);
+var um = data.usageMetadata || null;
+if (um) recordUsage({ prompt: um.promptTokenCount || 0, cached: um.cachedContentTokenCount || 0, output: (um.candidatesTokenCount || 0) + (um.thoughtsTokenCount || 0) }, s.model);
+var cand = data.candidates && data.candidates[0];
+var parts = (cand && cand.content && cand.content.parts) || [];
+var out = parts.map(function (x) { return x.text || ''; }).join('').trim();
+if (!out || out === '[听不清]') return null;
+return out;
+} catch (e) { return null; }
+}
+/* 非 Gemini 接口听不了音频：录音的同时开浏览器自带语音识别，边录边把话转成文字，存在 R.liveText 里 */
+function startLiveRecognize(R) {
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) return;
+try {
+var rg = new SR();
+rg.lang = 'zh-CN';
+rg.continuous = true;
+rg.interimResults = true;
+R.recog = rg;
+R.liveText = '';
+R.liveInterim = '';
+rg.onresult = function (ev) {
+var interim = '';
+for (var i = 0; i < ev.results.length; i++) {
+if (ev.results[i].isFinal) {
+if (i >= ev.resultIndex) R.liveText = (R.liveText || '') + ev.results[i][0].transcript;
+} else {
+interim += ev.results[i][0].transcript;
+}
+}
+R.liveInterim = interim;
+};
+rg.onend = function () { if (rec === R && R.t0 && !R.released) { try { rg.start(); } catch (e) {} } };
+rg.onerror = function () {};
+rg.start();
+} catch (e) { R.recog = null; }
+}
+function stopLiveRecognize(R) {
+if (!R || !R.recog) return;
+var rg = R.recog;
+R.recog = null;
+rg.onend = null;
+try { rg.stop(); } catch (e) {}
+}
+function sendVoiceMessage(dataUrl, secs, liveText) {
+var s = settings();
+var msg = { who: 'user', text: '[语音]', voice: dataUrl, voiceDur: secs, ts: Date.now() };
+if (liveText) msg.voiceText = liveText;
+state.chat.push(msg);
+persistChat();
+chatEl.appendChild(bubbleRow(msg));
+chatEl.scrollTop = chatEl.scrollHeight;
+renderWxList();
+if (s.provider === 'gemini') {
+requestReply('[语音消息]', null, dataUrl);
+/* 原声只在这一轮发给他听；转写异步补上，存进这条消息，之后的历史只带转写文字 */
+transcribeVoice(dataUrl, s).then(function (txt) {
+if (!txt) return;
+msg.voiceText = txt;
+persistChat();
+var btn = chatEl.querySelector('[data-voice-ts="' + msg.ts + '"]');
+if (btn && btn.parentNode) addVoiceTranscript(btn.parentNode, msg);
+});
+} else if (msg.voiceText) {
+requestReply('[语音转文字] ' + msg.voiceText, null, null);
+} else {
+voiceNote('当前接口听不了语音，这次也没能转成文字：TA 只知道你发了条语音，听不到内容。换回 Gemini 接口，TA 就能听见了。');
+requestReply('[语音消息 ' + secs + ' 秒]', null, null);
+}
+}
+if (holdBtn) {
+holdBtn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+holdBtn.addEventListener('pointerdown', function (ev) {
+ev.preventDefault();
+if (rec) return;
+if (state.busy) { voiceNote('等 TA 回完这句，再发语音。'); return; }
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+voiceNote('这个浏览器不支持录音，没法发语音。');
+return;
+}
+try { holdBtn.setPointerCapture(ev.pointerId); } catch (e) {}
+var R = { t0: 0, chunks: [], mr: null, stream: null, armed: false, target: 'send', action: 'send', peakAbs: -1, raf: 0, actx: null, analyser: null, wave: [], lastBar: 0, liveInterim: '', startY: ev.clientY, released: false, wantSend: false, timer: null };
+rec = R;
+holdBtn.classList.add('recording');
+holdBtn.classList.remove('cancel');
+holdBtn.textContent = '正在打开麦克风…';
+navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+if (rec !== R || R.released) {
+stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+if (rec === R) { rec = null; resetHold(); }
+return;
+}
+R.stream = stream;
+var mt = pickRecMime();
+var mr = null;
+try { mr = mt ? new MediaRecorder(stream, { mimeType: mt }) : new MediaRecorder(stream); } catch (e) { try { mr = new MediaRecorder(stream); } catch (e2) { mr = null; } }
+if (!mr) {
+stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+rec = null; resetHold();
+voiceNote('录音没能启动，再试一次。');
+return;
+}
+R.mr = mr;
+mr.addEventListener('dataavailable', function (e) { if (e.data && e.data.size) R.chunks.push(e.data); });
+mr.addEventListener('stop', function () { if (rec === R) finishRecording(); });
+R.t0 = Date.now();
+try { mr.start(200); } catch (e) {
+stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e2) {} });
+rec = null; resetHold();
+voiceNote('录音没能启动，再试一次。');
+return;
+}
+/* 听不了音频的接口靠边录边转文字：识别和录音一起开、一起停 */
+if (settings().provider !== 'gemini') startLiveRecognize(R);
+/* 遮罩和真声波在录音真正开始的这一刻才出现 */
+startWave(R, stream);
+showRecOverlay();
+R.timer = setInterval(function () {
+if (rec !== R) return;
+if ((Date.now() - R.t0) / 1000 >= 60) { stopRecording('send'); return; }
+holdLabel();
+}, 200);
+holdLabel();
+}).catch(function (err) {
+if (rec === R) { rec = null; resetHold(); }
+if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) voiceNote('麦克风没被允许：给这个页面开一下麦克风权限，就能发语音了。');
+else if (err && (err.name === 'NotFoundError' || err.name === 'OverconstrainedError')) voiceNote('没找到麦克风，没法发语音。');
+else voiceNote('麦克风打开失败，没法发语音。');
+});
+});
+holdBtn.addEventListener('pointermove', function (ev) {
+if (!rec || !rec.t0) return;
+rec.target = recTargetAt(ev.clientX, ev.clientY);
+rec.armed = rec.target === 'cancel';
+holdLabel();
+});
+holdBtn.addEventListener('pointerup', function (ev) {
+ev.preventDefault();
+if (!rec) return;
+if (!rec.t0) { rec.released = true; rec = null; resetHold(); hideRecOverlay(); return; }
+stopRecording(rec.target || 'send');
+});
+holdBtn.addEventListener('pointercancel', function () {
+if (!rec) return;
+if (!rec.t0) { rec.released = true; rec = null; resetHold(); hideRecOverlay(); return; }
+stopRecording('cancel');
+});
+}
+
 /* ================= 连接测试 ================= */
 async function testConnection(s, report) {
 if (!s.apiKey) { report('先填 API Key。', 'err'); return;}
@@ -3575,9 +4241,9 @@ report(fetchFail(e), 'err');
    DeepSeek 走 OpenAI 兼容那条路（baseUrl + /chat/completions），provider 记为 deepseek 只是为了认预设。 */
 var DS_BASE_URL = 'https://api.deepseek.com';
 var MODEL_PRESETS = {
-gemini: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-2.5-flash'],
+gemini: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen'],
 deepseek: ['deepseek-chat', 'deepseek-reasoner'],
-openai: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-2.5-flash', 'deepseek-chat', 'deepseek-reasoner']
+openai: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen', 'deepseek-chat', 'deepseek-reasoner']
 };
 function refreshModelPresets(provider, currentModel, keepCustom) {
 var list = MODEL_PRESETS[provider] || MODEL_PRESETS.gemini;
